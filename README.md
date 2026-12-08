@@ -4,7 +4,7 @@
 
 ![Many browsers and wallets become one balance list](media/00-problem.svg)
 
-**Too many wallets to check by hand?** OneWallet searches your Chrome, Brave, and Chromium profiles for supported wallet extensions. Give it the passwords you use. When it unlocks a seed phrase, it checks the first 100 addresses for balances. It checks unlocked imported private keys too. Find your tokens and forgotten dust without opening every wallet yourself.
+Too many wallets to check by hand? OneWallet finds your balances across alll browsers, multiple profiles, and every wallet extension. You give it your password, or passwords, and it scans everything. When it finds a seed phrase it checks the first 100 addresses for that seed for balances, and automatically checks every private key. Instead of spending hours manually going through dust, find all your tokens in five minutes
 
 ![OneWallet overview with sample balances](media/01-overview.png)
 
