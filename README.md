@@ -1,5 +1,7 @@
 # OneWallet
 
+## No telemetry. Your passwords and keys stay on your device.
+
 ## OneWallet to rule them all.
 
 ![Many browsers and wallets become one balance list](media/00-problem.svg)
