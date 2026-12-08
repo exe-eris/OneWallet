@@ -20,7 +20,7 @@ See which **browser, profile, and wallet** holds each address. Copy any address 
 
 ![Setup screen](media/04-setup.png)
 
-1. Download [OneWallet for your browser](OneWallet-extension.zip) and extract the ZIP. In your browser’s Extensions page, turn on **Developer mode**, click **Load unpacked**, and select the extracted folder.
+1. Download [OneWallet for your browser](OneWallet-extension.zip) and extract the ZIP. In Chrome, Brave, or Chromium, open the Extensions page, turn on **Developer mode**, click **Load unpacked**, and select the extracted folder.
 2. Click **Download desktop app** in OneWallet. Open the downloaded installer and approve Ubuntu’s prompt.
 3. Return to OneWallet and click **Connect now**.
 
