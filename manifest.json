@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "OneWallet",
+  "version": "0.1.0",
+  "description": "A clear, local view of your saved wallet scan results.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtz1gOL6gXJ8iAr7uYo9qc11Zf9DnJ3JJUtYWZfrDncYQZLMBAgye5Oyn8cjshWJYh/x5X2CA4wOKDplNb9CNWDr2hOFC7ANCSNFeXktUEQJsPqhRf4kEC6bxwDk7Hion/oW8II1y4G5a2bZhgYvoFw3KtMqxdEOlRSS6SlCbN6I9lJlOfsiiCEAGe2pHfPgQA5n5r/ow0IVBl5Pce7OiXoSfu+hUYOI6NowIkZ8JTW8ylUK8sOSZX/VpcyV7gksGQ80xpNEnxC8s96kTFbumoXOEQACIa9LH+9mmT3EIw14y/5ZSk24PSu/d0W6H0U5rEiA5tRbxePuDrln+fKLciQIDAQAB",
+  "permissions": ["nativeMessaging", "downloads", "downloads.open"],
+  "action": {"default_title": "OneWallet", "default_popup": "popup.html"},
+  "options_page": "dashboard.html",
+  "icons": {"16": "icon16.png", "48": "icon48.png", "128": "icon128.png"},
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'self'"}
+}

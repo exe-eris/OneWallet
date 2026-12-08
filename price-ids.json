@@ -1,0 +1,17 @@
+{
+  "ethereum:ETH": "coingecko:ethereum",
+  "solana:SOL": "coingecko:solana",
+  "ethereum:USDT": "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7",
+  "ethereum:USDC": "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "ethereum:LINK": "ethereum:0x514910771af9ca656af840dff83e8264ecf986ca",
+  "ethereum:WBTC": "ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+  "ethereum:DAI": "ethereum:0x6b175474e89094c44da98b954eedeac495271d0f",
+  "ethereum:SAI": "ethereum:0x89d24a6b4ccb1b6faa2625fe562bdd9a23260359",
+  "ethereum:UNI": "ethereum:0x1f9840a85d5af5bf1d1762f925bdadc4201f984",
+  "ethereum:WETH": "ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+  "solana:USDG": "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+  "solana:PUMP": "solana:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+  "solana:USDC": "solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "solana:BBSOL": "solana:Bybit2vBJGhPF52GBdNaQfUJ6ZpLPb4B",
+  "solana:JUP": "solana:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+}

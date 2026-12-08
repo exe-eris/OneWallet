@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SOURCE_DIR="/opt/onewallet/scanner"
+USER_DIR="$HOME/.local/share/onewallet/scanner"
+if [[ ! -f "$USER_DIR/wallet_gui.py" ]]; then
+    mkdir -p "$(dirname "$USER_DIR")"
+    cp -a "$SOURCE_DIR" "$USER_DIR"
+fi
+if [[ -x "$USER_DIR/.venv-gui/bin/python" ]]; then
+    exec "$USER_DIR/run_wallet_scanner.sh"
+fi
+exec "$USER_DIR/install_wallet_scanner.sh"
