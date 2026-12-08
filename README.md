@@ -18,20 +18,28 @@ See which **browser, profile, and wallet** holds each address. Copy any address 
 
 ## Install on Ubuntu
 
-![Setup screen](media/04-setup.png)
+### Don't want to install an unpacked browser extension?
 
-1. Download [OneWallet for your browser](OneWallet-extension.zip) and extract the ZIP. In Chrome, Brave, or Chromium, open the Extensions page, turn on **Developer mode**, click **Load unpacked**, and select the extracted folder.
-2. Click **Download desktop app** in OneWallet. Open the downloaded installer and approve Ubuntu’s prompt.
-3. Return to OneWallet and click **Connect now**.
+Good news: you don't need it. **The desktop app does the scanning and shows your results.** The extension is just another way to view them.
 
-![Desktop installer prompt](media/05-install.png)
+Download the desktop app, open the installer, approve Ubuntu's prompt, then launch **Wallet Scanner** from your app menu.
 
 | Desktop app, Intel/AMD | Desktop app, ARM |
 | --- | --- |
 | [Download .deb](OneWallet-desktop-amd64.deb) | [Download .deb](OneWallet-desktop-arm64.deb) |
 
+### Want the browser view too?
+
+![Setup screen](media/04-setup.png)
+
+1. Download [the browser extension ZIP](OneWallet-extension.zip) and extract it.
+2. In Chrome, Brave, or Chromium, open Extensions, turn on **Developer mode**, click **Load unpacked**, and select the extracted folder.
+3. Open OneWallet and click **Connect now**.
+
+![Desktop installer prompt](media/05-install.png)
+
 ![OneWallet popup](media/06-popup.png)
 
-The Ubuntu app scans your wallets. The browser extension shows the results. It never receives your passwords, seed phrases, or private keys. The screenshots above use made-up accounts and balances.
+The extension never receives your passwords, seed phrases, or private keys. The screenshots above use made-up accounts and balances.
 
 Want to inspect the installer? See [its build script](build-package.py) and [scanner source](scanner-src/).
