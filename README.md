@@ -1,10 +1,10 @@
+# **The only official OneWallet token: https://pump.fun/coin/AZNqExbfcX62v3Hf5XBJiMKSyVPoyZdiFF4ceKaXpump**
+
 # OneWallet
 
 ## No telemetry. Your passwords and keys stay on your device. Just as safe as Phantom or MetaMask.
 
 ## OneWallet to rule them all.
-
-**The only official OneWallet token:** [OneWallet ($ONEWALLET) on pump.fun](https://pump.fun/coin/AZNqExbfcX62v3Hf5XBJiMKSyVPoyZdiFF4ceKaXpump).
 
 ![Many browsers and wallets become one balance list](media/00-problem.svg)
 
