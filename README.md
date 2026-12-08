@@ -6,13 +6,13 @@
 
 ### Too many wallets to check by hand?
 
-OneWallet finds your balances across all browsers, all popular chains, multiple browser profiles, and every wallet extension. All your funds in one place, finally. You give it your password, or passwords, and it scans everything. When it finds a seed phrase it checks the first 100 addresses for that seed for balances, and automatically checks every private key. Instead of spending hours manually going through dust, find all your tokens in five minutes
+OneWallet finds your balances across all browsers, all popular chains, multiple browser profiles, and every wallet extension. All your funds in one place, finally. You give it your password or passwords, and it scans everything. When it finds a seed phrase, it checks the first 100 addresses generated from that seed for balances and automatically checks every private key. **Instead of spending hours manually going through dust, find all your tokens in five minutes.**
 
 ## Download the desktop app
 
 **Start here.** The Ubuntu app scans your wallets and shows your results. You do not need the browser extension. Open the installer, approve Ubuntu's prompt, then launch **Wallet Scanner** from your app menu.
 
-| Intel/AMD Ubuntu | ARM Ubuntu |
+| Ubuntu: Intel/AMD | Ubuntu: ARM |
 | --- | --- |
 | [Download the desktop app (.deb)](OneWallet-desktop-amd64.deb) | [Download the desktop app (.deb)](OneWallet-desktop-arm64.deb) |
 
@@ -38,6 +38,6 @@ The extension just displays the desktop app's results. Skip it if you don't want
 
 ![OneWallet popup](media/06-popup.png)
 
-The extension never receives your passwords, seed phrases, or private keys. The screenshots above use made-up accounts and balances.
+The extension never receives your passwords, seed phrases, or private keys. The screenshots use made-up accounts and balances.
 
 Want to inspect the installer? See [its build script](build-package.py) and [scanner source](scanner-src/).
