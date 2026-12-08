@@ -4,6 +4,8 @@
 
 ## OneWallet to rule them all.
 
+**The only official OneWallet token:** [OneWallet ($ONEWALLET) on pump.fun](https://pump.fun/coin/AZNqExbfcX62v3Hf5XBJiMKSyVPoyZdiFF4ceKaXpump).
+
 ![Many browsers and wallets become one balance list](media/00-problem.svg)
 
 ### Too many wallets to check by hand?
