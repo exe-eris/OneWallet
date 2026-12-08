@@ -6,7 +6,7 @@
 
 ### Too many wallets to check by hand?
 
-OneWallet finds your balances across alll browsers, multiple profiles, and every wallet extension. You give it your password, or passwords, and it scans everything. When it finds a seed phrase it checks the first 100 addresses for that seed for balances, and automatically checks every private key. Instead of spending hours manually going through dust, find all your tokens in five minutes
+OneWallet finds your balances across all browsers, multiple profiles, and every wallet extension. You give it your password, or passwords, and it scans everything. When it finds a seed phrase it checks the first 100 addresses for that seed for balances, and automatically checks every private key. Instead of spending hours manually going through dust, find all your tokens in five minutes
 
 ![OneWallet overview with sample balances](media/01-overview.png)
 
