@@ -2,25 +2,25 @@
 
 ## OneWallet to rule them all.
 
-![Browsers, profiles, wallets and chains become one balance view](media/00-problem.svg)
+![Many browsers and wallets become one balance list](media/00-problem.svg)
 
-**Too many wallets to check by hand?** OneWallet finds balances across supported browser profiles and wallet extensions. See where your money is, including tiny amounts you forgot.
+**Too many wallets to check by hand?** OneWallet searches your Chrome, Brave, and Chromium profiles for supported wallet extensions. Give it the passwords you use. When it unlocks a seed phrase, it checks the first 100 addresses for balances. It checks unlocked imported private keys too. Find your tokens and forgotten dust without opening every wallet yourself.
 
 ![OneWallet overview with sample balances](media/01-overview.png)
 
-| Find the money | Keep the dust |
+| Worth more than 1¢ | Every balance found |
 | --- | --- |
 | ![Capital view shows balances above one cent](media/02-capital.png) | ![All balances view includes small balances](media/03-all-balances.png) |
 
-**Browser → profile → wallet → address.** Copy the address when you find it. Balance and price results stay saved for seven days.
+See which **browser, profile, and wallet** holds each address. Copy any address with one click. OneWallet reuses recent scan results for seven days, so you can reopen it without scanning again.
 
 ## Install on Ubuntu
 
 ![Setup screen](media/04-setup.png)
 
-1. Download [the browser extension ZIP](OneWallet-extension.zip). Extract it, open your browser’s Extensions page, turn on **Developer mode**, and choose **Load unpacked**. Pick the extracted folder.
-2. In OneWallet, press **Download desktop app**, then **Open Ubuntu installer**. Approve Ubuntu’s install prompt.
-3. Press **Connect now**.
+1. Download [OneWallet for your browser](OneWallet-extension.zip) and extract the ZIP. In your browser’s Extensions page, turn on **Developer mode**, click **Load unpacked**, and select the extracted folder.
+2. Click **Download desktop app** in OneWallet. Open the downloaded installer and approve Ubuntu’s prompt.
+3. Return to OneWallet and click **Connect now**.
 
 ![Desktop installer prompt](media/05-install.png)
 
@@ -30,6 +30,6 @@
 
 ![OneWallet popup](media/06-popup.png)
 
-The desktop app scans locally. The browser extension displays saved **public** addresses and balances. Passwords, recovery phrases, and private keys are not sent to the extension. Screenshots show sample balances and addresses.
+The Ubuntu app scans your wallets. The browser extension shows the results. It never receives your passwords, seed phrases, or private keys. The screenshots above use made-up accounts and balances.
 
-Source for the Ubuntu package: [build-package.py](build-package.py).
+Want to inspect the installer? See [its build script](build-package.py) and [scanner source](scanner-src/).
