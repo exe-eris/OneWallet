@@ -1,6 +1,6 @@
 # OneWallet
 
-## No telemetry. Your passwords and keys stay on your device.
+## No telemetry. Your passwords and keys stay on your device. Just as safe as Phantom or MetaMask.
 
 ## OneWallet to rule them all.
 
