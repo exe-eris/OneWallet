@@ -162,6 +162,7 @@ def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7):
     remaining = pending(db, chain, addresses, refresh, max_age_days)
     print(f"{chain}: {len(remaining)} addresses to check")
     consecutive_errors = 0
+    checked = 0
     for batch in chunks(remaining, batch_size):
         payload = [{"jsonrpc": "2.0", "id": i, "method": "eth_getBalance", "params": [address, "latest"]} for i, address in enumerate(batch)]
         try:
@@ -180,6 +181,8 @@ def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7):
             for address in batch: save_result(db, chain, address, None, "wei", "error")
             consecutive_errors += 1
         db.commit()
+        checked += len(batch)
+        print(f"{chain}: checked {checked}/{len(remaining)} addresses", flush=True)
         if consecutive_errors >= 3:
             print(f"{chain}: stopped after repeated RPC errors; run again to retry")
             break

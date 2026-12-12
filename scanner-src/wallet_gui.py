@@ -17,9 +17,38 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QKeySequence, QShortcut, QTextCursor
-from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QMenu, QPlainTextEdit, QMessageBox, QProgressBar, QPushButton,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel as _QLabel,
+                               QLineEdit, QPlainTextEdit, QMenu, QMessageBox as _QMessageBox, QProgressBar, QPushButton, QStackedWidget,
                                QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView, QVBoxLayout, QWidget, QGraphicsDropShadowEffect)
+
+class QLabel(_QLabel):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        self.setWordWrap(True)
+
+
+class QMessageBox(_QMessageBox):
+    @classmethod
+    def _selectable(cls, icon, parent, title, message, buttons=None, default=None):
+        box = cls(icon, title, message, buttons or cls.StandardButton.Ok, parent)
+        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        if default is not None:
+            box.setDefaultButton(default)
+        return cls.StandardButton(box.exec())
+
+    @classmethod
+    def warning(cls, parent, title, message, buttons=None, default=None):
+        return cls._selectable(cls.Icon.Warning, parent, title, message, buttons, default)
+
+    @classmethod
+    def information(cls, parent, title, message, buttons=None, default=None):
+        return cls._selectable(cls.Icon.Information, parent, title, message, buttons, default)
+
+    @classmethod
+    def question(cls, parent, title, message, buttons=None, default=None):
+        return cls._selectable(cls.Icon.Question, parent, title, message, buttons, default)
+
 
 ROOT = Path(__file__).resolve().parent
 PYTHON = ROOT / ".venv-gui/bin/python"
@@ -41,9 +70,14 @@ def apply_theme(app):
     bg, card, text, muted, line, log = (("#151820", "rgba(45, 49, 61, 225)", "#f7f8fc", "#adb5c4", "rgba(255, 255, 255, 36)", "rgba(17, 20, 28, 145)") if dark
                                        else ("#e9eff8", "rgba(255, 255, 255, 230)", "#1d2532", "#687386", "rgba(55, 75, 105, 35)", "rgba(243, 247, 253, 210)"))
     blue = "#0a84ff" if dark else "#007aff"
+    glass = ("qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(58,64,80,242),stop:0.5 rgba(41,46,60,239),stop:1 rgba(35,40,54,244))" if dark
+             else "qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 rgba(255,255,255,243),stop:0.5 rgba(247,250,255,238),stop:1 rgba(236,243,252,244))")
     app.setStyleSheet(f"""
-        QWidget#root {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {"#1c2737" if dark else "#dceafa"},stop:0.55 {bg},stop:1 {"#222030" if dark else "#f7f3fb"}); color: {text}; }}
-        QFrame#card {{ background: {card}; border: 1px solid {line}; border-radius: 24px; }}
+        QWidget#root {{ background: transparent; color: {text}; }}
+        QFrame#card {{ background: {glass}; border: 1px solid {"rgba(255,255,255,66)" if dark else "rgba(255,255,255,245)"}; border-radius: 28px; }}
+        QFrame#windowBar {{ background: transparent; border: none; }}
+        QLabel#windowName {{ color: {muted}; font-size: 12px; font-weight: 600; }}
+        QFrame#choicePanel {{ background: {"rgba(255,255,255,12)" if dark else "rgba(255,255,255,145)"}; border: 1px solid {line}; border-radius: 17px; }}
         QFrame#savedBanner {{ background: {"rgba(33, 100, 177, 55)" if dark else "rgba(230, 243, 255, 230)"}; border: 1px solid {"rgba(110, 176, 255, 95)" if dark else "rgba(75, 145, 225, 80)"}; border-radius: 15px; }}
         QDialog#passwordDialog {{ background: {bg}; color: {text}; }}
         QLineEdit {{ background: {log}; color: {text}; border: 1px solid {line}; border-radius: 11px; padding: 11px; }}
@@ -60,9 +94,18 @@ def apply_theme(app):
         QLabel#muted {{ color: {muted}; }}
         QPushButton {{ background: {"rgba(255, 255, 255, 22)" if dark else "rgba(255, 255, 255, 190)"}; color: {text}; border: 1px solid {line}; border-radius: 11px; padding: 11px 18px; }}
         QPushButton:hover {{ background: {"rgba(255, 255, 255, 42)" if dark else "#ffffff"}; }}
+        QPushButton#windowClose, QPushButton#windowMin {{ border: none; border-radius: 6px; padding: 0; min-width: 13px; min-height: 13px; max-width: 13px; max-height: 13px; }}
+        QPushButton#windowClose {{ background: #ff625a; }}
+        QPushButton#windowClose:hover {{ background: #ff8079; }}
+        QPushButton#windowMin {{ background: #ffbd44; }}
+        QPushButton#windowMin:hover {{ background: #ffd06c; }}
         QPushButton#primary {{ background: {blue}; color: white; border: 0; border-radius: 11px; padding: 12px 18px; font-weight: 600; }}
         QPushButton#primary:hover {{ background: {"#409cff" if dark else "#0068d9"}; }}
         QPushButton#primary:disabled {{ background: {line}; color: {muted}; }}
+        QPushButton#settings {{ background: {"rgba(255,255,255,26)" if dark else "rgba(255,255,255,175)"}; border-radius: 19px; padding: 4px; font-size: 19px; }}
+        QMenu {{ background: {card}; color: {text}; border: 1px solid {line}; border-radius: 12px; padding: 7px; }}
+        QMenu::item {{ padding: 9px 22px; border-radius: 7px; }}
+        QMenu::item:selected {{ background: {blue}; color: white; }}
         QPlainTextEdit {{ background: {log}; color: {text}; border: 1px solid {line}; border-radius: 12px; padding: 10px; }}
         QTableWidget {{ background: {log}; alternate-background-color: {"rgba(255, 255, 255, 9)" if dark else "rgba(255, 255, 255, 150)"}; color: {text}; border: 1px solid {line}; border-radius: 13px; gridline-color: {line}; selection-background-color: {blue}; }}
         QHeaderView::section {{ background: {card}; color: {muted}; border: 0; border-bottom: 1px solid {line}; padding: 8px; }}
@@ -195,6 +238,13 @@ class SetupWorker(QThread):
             self.done.emit(f"Setup stopped: {exc}")
 
 
+class WindowBar(QFrame):
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.window().windowHandle():
+            self.window().windowHandle().startSystemMove()
+        super().mousePressEvent(event)
+
+
 class Window(QWidget):
     def __init__(self, setup=False):
         super().__init__()
@@ -207,30 +257,80 @@ class Window(QWidget):
         from capital_prices import read_prices
         self.prices = read_prices()
         self.setObjectName("root")
-        self.setWindowTitle("Wallet Scanner Setup" if setup else "Wallet Scanner")
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        self.setWindowTitle("OneWallet Setup" if setup else "OneWallet")
         self.setMinimumSize(760, 660 if not setup else 430)
         self.resize(940 if not setup else 760, 700 if not setup else 460)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(24, 24, 24, 24)
+        outer.setContentsMargins(12, 12, 12, 12)
         card = QFrame()
         card.setObjectName("card")
         shadow = QGraphicsDropShadowEffect(card)
-        shadow.setBlurRadius(34)
-        shadow.setOffset(0, 11)
-        shadow.setColor(QColor(0, 0, 0, 45))
+        shadow.setBlurRadius(38)
+        shadow.setOffset(0, 8)
+        shadow.setColor(QColor(0, 0, 0, 95))
         card.setGraphicsEffect(shadow)
         body = QVBoxLayout(card)
-        body.setContentsMargins(30, 28, 30, 28)
-        body.setSpacing(13)
-        title = QLabel("Wallet Scanner")
+        body.setContentsMargins(32, 16, 32, 30)
+        body.setSpacing(15)
+        window_bar = WindowBar()
+        window_bar.setObjectName("windowBar")
+        window_row = QHBoxLayout(window_bar)
+        window_row.setContentsMargins(0, 0, 0, 0)
+        window_row.setSpacing(8)
+        close_control = QPushButton()
+        close_control.setObjectName("windowClose")
+        close_control.setToolTip("Close")
+        close_control.setAccessibleName("Close window")
+        close_control.setFixedSize(13, 13)
+        close_control.clicked.connect(self.close)
+        window_row.addWidget(close_control)
+        minimize_control = QPushButton()
+        minimize_control.setObjectName("windowMin")
+        minimize_control.setToolTip("Minimize")
+        minimize_control.setAccessibleName("Minimize window")
+        minimize_control.setFixedSize(13, 13)
+        minimize_control.clicked.connect(self.showMinimized)
+        window_row.addWidget(minimize_control)
+        window_row.addStretch()
+        window_name = QLabel("OneWallet")
+        window_name.setObjectName("windowName")
+        window_row.addWidget(window_name)
+        window_row.addStretch()
+        window_row.addSpacing(34)
+        body.addWidget(window_bar)
+        body.addSpacing(8)
+        title = QLabel("OneWallet")
+        self.title_label = title
         font = QFont(self.font())
-        font.setPointSize(font.pointSize() + 8)
+        font.setPointSize(font.pointSize() + 12)
         font.setWeight(QFont.Weight.DemiBold)
         title.setFont(font)
-        body.addWidget(title)
-        subtitle = QLabel("Set up secure local scanning." if setup else "Back up browser wallets and check balances.")
+        header = QHBoxLayout()
+        header.addWidget(title, 1)
+        if not setup:
+            self.settings_button = QPushButton("⚙")
+            self.settings_button.setObjectName("settings")
+            self.settings_button.setToolTip("Settings")
+            self.settings_button.setAccessibleName("Settings")
+            self.settings_button.setFixedSize(38, 38)
+            self.settings_button.clicked.connect(self.show_settings)
+            header.addWidget(self.settings_button)
+        body.addLayout(header)
+        if setup:
+            main_body = body
+        else:
+            self.page_stack = QStackedWidget()
+            self.main_page = QWidget()
+            main_body = QVBoxLayout(self.main_page)
+            main_body.setContentsMargins(0, 0, 0, 0)
+            main_body.setSpacing(13)
+            self.page_stack.addWidget(self.main_page)
+            body.addWidget(self.page_stack, 1)
+        subtitle = QLabel("Set up secure local scanning." if setup else "A clear view of every wallet on this computer.")
         subtitle.setObjectName("muted")
-        body.addWidget(subtitle)
+        main_body.addWidget(subtitle)
         if not setup:
             self.saved_banner = QFrame()
             self.saved_banner.setObjectName("savedBanner")
@@ -242,16 +342,22 @@ class Window(QWidget):
             self.saved_button.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
             saved_row.addWidget(self.saved_button)
             self.saved_banner.hide()
-            body.addWidget(self.saved_banner)
+            main_body.addWidget(self.saved_banner)
         self.status = QLabel("Ready to install" if setup else "Choose what to scan")
         self.status.setObjectName("muted")
-        body.addWidget(self.status)
+        main_body.addWidget(self.status)
+        if not setup:
+            from holder_access import vault_path
+            from premium_access import has_developer_access, has_scanner_access, scanner_gate_enabled
+            self.access_status = QLabel("Scanning is free" if not scanner_gate_enabled() else "Scanner access: developer" if has_developer_access() else "Scanner access: premium" if has_scanner_access() else "Solana access key: imported" if vault_path().is_file() else "Solana access key: not imported")
+            self.access_status.setObjectName("muted")
+            main_body.addWidget(self.access_status)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.progress.setTextVisible(False)
         self.progress.hide()
-        body.addWidget(self.progress)
+        main_body.addWidget(self.progress)
         self.tabs = QTabWidget() if not setup else None
         if self.tabs:
             overview = QWidget()
@@ -311,28 +417,62 @@ class Window(QWidget):
             capital_layout.addWidget(self.capital_table)
             self.tabs.addTab(capital, "Capital")
             self.tabs.addTab(self.log, "Console")
-            body.addWidget(self.tabs, 1)
+            main_body.addWidget(self.tabs, 1)
             self.load_results()
             if self.has_saved_results:
                 self.tabs.setCurrentIndex(1)
                 self.status.setText("Saved results ready")
         else:
-            body.addWidget(self.log, 1)
+            main_body.addWidget(self.log, 1)
         self.button = QPushButton("Install wallet tools" if setup else "Start scan")
         self.button.setObjectName("primary")
         self.button.clicked.connect(self.start)
         actions = QHBoxLayout()
+        if not setup:
+            self.import_key_button = QPushButton("Import Solana key")
+            self.import_key_button.clicked.connect(self.import_access_key)
+            self.import_key_button.setVisible(scanner_gate_enabled() and not vault_path().is_file() and not has_scanner_access())
+            actions.addWidget(self.import_key_button)
         actions.addWidget(self.button, 1)
-        self.close_button = QPushButton("Close")
-        self.close_button.clicked.connect(self.close)
-        actions.addWidget(self.close_button)
-        body.addLayout(actions)
+        main_body.addLayout(actions)
+        if not setup:
+            self.settings_page = QWidget()
+            settings = QVBoxLayout(self.settings_page)
+            settings.setContentsMargins(4, 22, 4, 0)
+            settings.setSpacing(14)
+            wallet_heading = QLabel("Wallet")
+            wallet_heading.setFont(QFont(self.font().family(), self.font().pointSize() + 3, QFont.Weight.DemiBold))
+            settings.addWidget(wallet_heading)
+            wallet_detail = QLabel("Manage the Solana key used to check access before a scan.")
+            wallet_detail.setObjectName("muted")
+            settings.addWidget(wallet_detail)
+            settings_import = QPushButton("Import or replace Solana key")
+            settings_import.clicked.connect(self.import_access_key)
+            settings.addWidget(settings_import)
+            settings.addSpacing(24)
+            app_heading = QLabel("App")
+            app_heading.setFont(QFont(self.font().family(), self.font().pointSize() + 3, QFont.Weight.DemiBold))
+            settings.addWidget(app_heading)
+            settings_detail = QLabel("Remove OneWallet and its local desktop data from this computer.")
+            settings_detail.setObjectName("muted")
+            settings.addWidget(settings_detail)
+            uninstall_button = QPushButton("Uninstall OneWallet")
+            uninstall_button.setStyleSheet("color: #d65f63;")
+            uninstall_button.clicked.connect(self.uninstall_app)
+            settings.addWidget(uninstall_button)
+            settings.addStretch()
+            self.page_stack.addWidget(self.settings_page)
         outer.addWidget(card)
 
     def add_choices(self, layout, title, names, all_label):
+        panel = QFrame()
+        panel.setObjectName("choicePanel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(18, 14, 18, 14)
+        panel_layout.setSpacing(7)
         heading = QLabel(title)
         heading.setFont(QFont(self.font().family(), self.font().pointSize(), QFont.Weight.DemiBold))
-        layout.addWidget(heading)
+        panel_layout.addWidget(heading)
         grid = QGridLayout()
         all_box = QCheckBox(all_label)
         all_box.setChecked(True)
@@ -354,12 +494,88 @@ class Window(QWidget):
         all_box.stateChanged.connect(set_all)
         for box in boxes.values():
             box.toggled.connect(sync_all)
-        layout.addLayout(grid)
+        panel_layout.addLayout(grid)
+        layout.addWidget(panel)
         return boxes
 
     @staticmethod
     def selected(boxes):
         return [name for name, box in boxes.items() if box.isChecked()]
+
+    def show_settings(self):
+        showing_settings = self.page_stack.currentWidget() is self.settings_page
+        self.page_stack.setCurrentWidget(self.main_page if showing_settings else self.settings_page)
+        self.title_label.setText("OneWallet" if showing_settings else "Settings")
+        self.settings_button.setText("⚙" if showing_settings else "←")
+        self.settings_button.setToolTip("Settings" if showing_settings else "Back to scanner")
+        self.settings_button.setAccessibleName("Settings" if showing_settings else "Back to scanner")
+
+    def import_access_key(self):
+        from holder_access import import_private_key, vault_path
+        dialog = QDialog(self)
+        dialog.setObjectName("passwordDialog")
+        dialog.setWindowTitle("Import Solana key")
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel("Your key stays encrypted on this computer. Enter your OneWallet password before each scan."))
+        fields = []
+        for label in ("Solana private key", "OneWallet password", "Confirm password"):
+            layout.addWidget(QLabel(label))
+            field = QLineEdit()
+            field.setEchoMode(QLineEdit.EchoMode.Password)
+            layout.addWidget(field)
+            fields.append(field)
+        key_field, password_field, confirm_field = fields
+        buttons = QHBoxLayout()
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(dialog.reject)
+        save = QPushButton("Import key")
+        save.setObjectName("primary")
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        layout.addLayout(buttons)
+
+        def save_key():
+            if password_field.text() != confirm_field.text():
+                QMessageBox.warning(dialog, "Import Solana key", "Passwords do not match.")
+                return
+            replace = False
+            if vault_path().exists():
+                replace = QMessageBox.question(dialog, "Replace imported key", "Replace the Solana key already imported on this computer?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+                if not replace:
+                    return
+            try:
+                import_private_key(key_field.text(), password_field.text(), replace=replace)
+            except (ValueError, FileExistsError, OSError) as exc:
+                QMessageBox.warning(dialog, "Import Solana key", str(exc))
+                return
+            self.access_status.setText("Solana access key: imported")
+            self.import_key_button.hide()
+            self.status.setText("Solana key imported. Ready to check holdings before scanning.")
+            dialog.accept()
+
+        save.clicked.connect(save_key)
+        dialog.exec()
+
+    def uninstall_app(self):
+        if self.worker and self.worker.isRunning():
+            QMessageBox.warning(self, "Uninstall OneWallet", "Stop the current scan before uninstalling.")
+            return
+        choice = QMessageBox.question(
+            self, "Uninstall OneWallet",
+            "Permanently remove OneWallet and its saved passwords, wallet exports, and balance history?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            from uninstall_onewallet import uninstall
+            uninstall()
+        except Exception as exc:
+            QMessageBox.warning(self, "Uninstall OneWallet", str(exc))
+            return
+        QMessageBox.information(self, "Uninstall OneWallet", "OneWallet data was removed.")
+        QApplication.quit()
 
     def start(self):
         if self.setup and self.button.text() == "Open Wallet Scanner":
@@ -654,7 +870,6 @@ class Window(QWidget):
         if self.worker and self.worker.isRunning():
             self.close_when_finished = True
             self.status.setText("Stopping scan…")
-            self.close_button.setEnabled(False)
             if isinstance(self.worker, ScanWorker):
                 self.worker.cancel()
             event.ignore()
@@ -668,7 +883,8 @@ def main():
     parser.add_argument("--setup", action="store_true")
     args = parser.parse_args()
     app = QApplication(sys.argv[:1])
-    app.setDesktopFileName("wallet-scanner")
+    app.setApplicationName("onewallet-scanner")
+    app.setDesktopFileName("onewallet-scanner")
     app.setWindowIcon(QIcon(str(ROOT / "wallet-scanner.svg")))
     apply_theme(app)
     QGuiApplication.styleHints().colorSchemeChanged.connect(lambda *_: apply_theme(app))

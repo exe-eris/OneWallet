@@ -14,6 +14,8 @@ OneWallet finds your balances across all browsers, all popular chains, multiple 
 
 ## Download the desktop app
 
+**Free to use:** scanning currently requires no token balance or premium membership.
+
 **Start here.** The Ubuntu app scans your wallets and shows your results. You do not need the browser extension. Open the installer, approve Ubuntu's prompt, then launch **Wallet Scanner** from your app menu.
 
 | Ubuntu: Intel/AMD | Ubuntu: ARM |
@@ -42,6 +44,6 @@ The extension just displays the desktop app's results. Skip it if you don't want
 
 ![OneWallet popup](media/06-popup.png)
 
-The extension never receives your passwords, seed phrases, or private keys. The screenshots use made-up accounts and balances.
+The current extension displays saved scan results and does not request a private key. The screenshots use made-up accounts and balances.
 
 Want to inspect the installer? See [its build script](build-package.py) and [scanner source](scanner-src/).

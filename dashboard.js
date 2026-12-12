@@ -1,3 +1,4 @@
+// Browser private-key import and scan gate are parked in dashboard-wallet-experimental.js.
 const HOST = 'com.onewallet.scanner';
 const MAX_AGE = 7 * 86400;
 const ETH = {USDT:'0xdac17f958d2ee523a2206206994597c13d831ec7',USDC:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',LINK:'0x514910771af9ca656af840dff83e8264ecf986ca',WBTC:'0x2260fac5e5542a773aa44fbcfedf7c193bc2c599',DAI:'0x6b175474e89094c44da98b954eedeac495271d0f',SAI:'0x89d24a6b4ccb1b6faa2625fe562bdd9a23260359',UNI:'0x1f9840a85d5af5bf1d1762f925bdadc4201f984',WETH:'0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'};
