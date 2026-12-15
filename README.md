@@ -2,6 +2,8 @@
 
 # OneWallet
 
+**[Get OneWallet from the Firefox Add-ons store](https://addons.mozilla.org/en-US/firefox/addon/onewallet/)**
+
 ## No telemetry. Your passwords and keys stay on your device. Just as safe as Phantom or MetaMask.
 
 ## OneWallet to rule them all.
@@ -20,7 +22,7 @@ OneWallet finds your balances across all browsers, all popular chains, multiple 
 
 | Ubuntu: Intel/AMD | Ubuntu: ARM |
 | --- | --- |
-| [Download the desktop app (.deb)](OneWallet-desktop-amd64.deb) | [Download the desktop app (.deb)](OneWallet-desktop-arm64.deb) |
+| [Download OneWallet 0.1.14 (.deb)](OneWallet-desktop-amd64.deb) | [Download OneWallet 0.1.14 (.deb)](OneWallet-desktop-arm64.deb) |
 
 ![Desktop installer prompt](media/05-install.png)
 

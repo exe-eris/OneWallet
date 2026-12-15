@@ -15,11 +15,28 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QKeySequence, QShortcut, QTextCursor
-from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel as _QLabel,
-                               QLineEdit, QPlainTextEdit, QMenu, QMessageBox as _QMessageBox, QProgressBar, QPushButton, QStackedWidget,
-                               QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView, QVBoxLayout, QWidget, QGraphicsDropShadowEffect)
+from PySide6.QtCore import QThread, Qt, Signal, QTimer, QEvent
+from functools import lru_cache
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QPixmap, QColor, QFont, QGuiApplication, QIcon, QKeySequence, QShortcut, QTextCursor, QPen, QPainter
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel as _QLabel,
+                                QLineEdit, QPlainTextEdit, QMenu, QMessageBox as _QMessageBox, QProgressBar, QPushButton, QStackedWidget,
+                                QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
+                                QScrollArea, QSizeGrip, QStyledItemDelegate, QStyleOptionViewItem, QStyle)
+
+class OutlineSelectionDelegate(QStyledItemDelegate):
+    def paint(self, painter, option, index):
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        normal = QStyleOptionViewItem(option)
+        normal.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_HasFocus)
+        super().paint(painter, normal, index)
+        if selected:
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(QColor("#0a84ff"), 1.5))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(option.rect.adjusted(1, 1, -2, -2), 6, 6)
+            painter.restore()
 
 class QLabel(_QLabel):
     def __init__(self, *args, **kwargs):
@@ -79,6 +96,13 @@ def apply_theme(app):
         QLabel#windowName {{ color: {muted}; font-size: 12px; font-weight: 600; }}
         QFrame#choicePanel {{ background: {"rgba(255,255,255,12)" if dark else "rgba(255,255,255,145)"}; border: 1px solid {line}; border-radius: 17px; }}
         QFrame#savedBanner {{ background: {"rgba(33, 100, 177, 55)" if dark else "rgba(230, 243, 255, 230)"}; border: 1px solid {"rgba(110, 176, 255, 95)" if dark else "rgba(75, 145, 225, 80)"}; border-radius: 15px; }}
+        QFrame#issueBanner {{ background: {"rgba(160, 113, 55, 43)" if dark else "rgba(255, 247, 231, 236)"}; border: 1px solid {"rgba(226, 179, 112, 85)" if dark else "rgba(224, 181, 105, 100)"}; border-radius: 15px; }}
+        QFrame#capitalTotalCard {{ background: {"rgba(49, 65, 63, 190)" if dark else "rgba(235, 255, 244, 210)"}; border: 1px solid rgba(98, 249, 155, 75); border-radius: 18px; }}
+        QLabel#capitalTotalValue {{ color: #62F99B; font-size: 25px; font-weight: 400; }}
+        QLabel#issueHeading {{ font-size: 14px; font-weight: 600; }}
+        QLabel#issueHint {{ color: {muted}; }}
+        QPushButton#issueReview {{ background: {"rgba(255,255,255,24)" if dark else "rgba(255,255,255,190)"}; border: 1px solid {line}; border-radius: 9px; padding: 8px 12px; font-weight: 600; }}
+        QPushButton#passwordEye {{ background: transparent; border: 1px solid {line}; border-radius: 9px; font-size: 16px; padding: 0; }}
         QDialog#passwordDialog {{ background: {bg}; color: {text}; }}
         QLineEdit {{ background: {log}; color: {text}; border: 1px solid {line}; border-radius: 11px; padding: 11px; }}
         QLineEdit:focus {{ border-color: {blue}; }}
@@ -108,6 +132,16 @@ def apply_theme(app):
         QMenu::item:selected {{ background: {blue}; color: white; }}
         QPlainTextEdit {{ background: {log}; color: {text}; border: 1px solid {line}; border-radius: 12px; padding: 10px; }}
         QTableWidget {{ background: {log}; alternate-background-color: {"rgba(255, 255, 255, 9)" if dark else "rgba(255, 255, 255, 150)"}; color: {text}; border: 1px solid {line}; border-radius: 13px; gridline-color: {line}; selection-background-color: {blue}; }}
+        QTableWidget#resultTable {{ background: {"rgba(36, 43, 57, 190)" if dark else "rgba(249, 252, 255, 205)"}; alternate-background-color: {"rgba(255, 255, 255, 10)" if dark else "rgba(225, 235, 250, 90)"}; border: 1px solid {"rgba(255, 255, 255, 62)" if dark else "rgba(255, 255, 255, 230)"}; border-radius: 22px; padding: 6px; selection-background-color: {"rgba(65, 137, 245, 115)" if dark else "rgba(60, 130, 235, 85)"}; }}
+        QTableWidget#resultTable::item {{ border: 0; border-bottom: 1px solid rgba(135,155,185,30); padding: 5px 8px; }}
+        QTableWidget#resultTable::item:selected {{ background: transparent; color: {text}; border: 1px solid {blue}; border-radius: 6px; }}
+        QTableWidget#resultTable::item:hover {{ background: {"rgba(255, 255, 255, 15)" if dark else "rgba(45, 110, 200, 16)"}; }}
+        QTableWidget#resultTable QHeaderView::section {{ background: {"rgba(255, 255, 255, 13)" if dark else "rgba(255, 255, 255, 105)"}; color: {muted}; border: 0; border-bottom: 1px solid {line}; padding: 11px 8px; font-weight: 600; }}
+        QTableWidget#resultTable QScrollBar:vertical {{ background: transparent; width: 9px; margin: 8px 2px 8px 0; }}
+        QTableWidget#resultTable QScrollBar::handle:vertical {{ background: {"rgba(205, 220, 245, 92)" if dark else "rgba(90, 120, 165, 105)"}; border-radius: 4px; min-height: 38px; }}
+        QTableWidget#resultTable QScrollBar::handle:vertical:hover {{ background: {"rgba(205, 225, 255, 155)" if dark else "rgba(65, 105, 165, 165)"}; }}
+        QTableWidget#resultTable QScrollBar::add-line:vertical, QTableWidget#resultTable QScrollBar::sub-line:vertical {{ height: 0; border: 0; }}
+        QTableWidget#resultTable QScrollBar::add-page:vertical, QTableWidget#resultTable QScrollBar::sub-page:vertical {{ background: transparent; }}
         QHeaderView::section {{ background: {card}; color: {muted}; border: 0; border-bottom: 1px solid {line}; padding: 8px; }}
         QProgressBar {{ background: {log}; border: 0; border-radius: 3px; height: 5px; }}
         QProgressBar::chunk {{ background: {blue}; border-radius: 3px; }}
@@ -136,9 +170,10 @@ class ScanWorker(QThread):
     prices_ready = Signal(object)
     finished_scan = Signal(str)
 
-    def __init__(self, browsers, wallets):
+    def __init__(self, browsers, wallets, add_password=False):
         super().__init__()
         self.browsers, self.wallets = browsers, wallets
+        self.add_password = add_password
         self.answer = None
         self.ready = threading.Event()
         self.cancelled = threading.Event()
@@ -173,7 +208,11 @@ class ScanWorker(QThread):
             builtins.input = lambda label="": self.prompt(label)
             getpass.getpass = lambda prompt="Password: ", stream=None: self.prompt(prompt, True)
             sys.stdout = sys.stderr = Console(self.output, self.cancelled)
-            args = ["--tokens", "--no-add-password"]
+            args = ["--tokens"]
+            if self.add_password:
+                args.append("--refresh-export")
+            else:
+                args.append("--no-add-password")
             if set(self.browsers) != {"chrome", "brave", "chromium"}:
                 args += ["--browsers", ",".join(self.browsers)]
             if set(self.wallets) != {"Phantom", "MetaMask", "Backpack", "Solflare", "Rabby", "Doge Labs", "Plug", "TON", "Uniswap", "DPal", "Exodus"}:
@@ -240,9 +279,22 @@ class SetupWorker(QThread):
 
 class WindowBar(QFrame):
     def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and self.window().windowHandle():
-            self.window().windowHandle().startSystemMove()
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._drag_offset = event.globalPosition().toPoint() - self.window().frameGeometry().topLeft()
+            event.accept()
+            return
         super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if event.buttons() & Qt.MouseButton.LeftButton and getattr(self, "_drag_offset", None) is not None:
+            self.window().move(event.globalPosition().toPoint() - self._drag_offset)
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self._drag_offset = None
+        super().mouseReleaseEvent(event)
 
 
 class Window(QWidget):
@@ -250,9 +302,16 @@ class Window(QWidget):
         super().__init__()
         self.setup = setup
         self.worker = None
+        self.issues = {}
+        self.add_password_on_next_scan = False
+        self.pending_wallet_passwords = []
+        self.password_retry_active = False
         self.session_passwords = {}
         self.close_when_finished = False
         self.output_line = ""
+        self.balance_started_at = None
+        self.log_follow = True
+        self.log_programmatic_scroll = False
         self.result_keys = set()
         from capital_prices import read_prices
         self.prices = read_prices()
@@ -260,8 +319,10 @@ class Window(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
         self.setWindowTitle("OneWallet Setup" if setup else "OneWallet")
-        self.setMinimumSize(760, 660 if not setup else 430)
-        self.resize(940 if not setup else 760, 700 if not setup else 460)
+        QApplication.instance().installEventFilter(self)
+        screen = QGuiApplication.primaryScreen().availableGeometry()
+        self.setMinimumSize(760, min(430, screen.height()))
+        self.resize(min(940 if not setup else 760, screen.width()), min(600 if not setup else 460, screen.height()))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(12, 12, 12, 12)
         card = QFrame()
@@ -276,6 +337,7 @@ class Window(QWidget):
         body.setSpacing(15)
         window_bar = WindowBar()
         window_bar.setObjectName("windowBar")
+        window_bar.setMinimumHeight(32)
         window_row = QHBoxLayout(window_bar)
         window_row.setContentsMargins(0, 0, 0, 0)
         window_row.setSpacing(8)
@@ -296,6 +358,7 @@ class Window(QWidget):
         window_row.addStretch()
         window_name = QLabel("OneWallet")
         window_name.setObjectName("windowName")
+        window_name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         window_row.addWidget(window_name)
         window_row.addStretch()
         window_row.addSpacing(34)
@@ -339,7 +402,7 @@ class Window(QWidget):
             self.saved_label = QLabel("Saved results are ready")
             saved_row.addWidget(self.saved_label, 1)
             self.saved_button = QPushButton("View saved results")
-            self.saved_button.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
+            self.saved_button.clicked.connect(lambda: self.tabs.setCurrentWidget(self.capital_page))
             saved_row.addWidget(self.saved_button)
             self.saved_banner.hide()
             main_body.addWidget(self.saved_banner)
@@ -352,25 +415,80 @@ class Window(QWidget):
             self.access_status = QLabel("Scanning is free" if not scanner_gate_enabled() else "Scanner access: developer" if has_developer_access() else "Scanner access: premium" if has_scanner_access() else "Solana access key: imported" if vault_path().is_file() else "Solana access key: not imported")
             self.access_status.setObjectName("muted")
             main_body.addWidget(self.access_status)
+            self.issue_banner = QFrame()
+            self.issue_banner.setObjectName("issueBanner")
+            issue_strip = QHBoxLayout(self.issue_banner)
+            issue_strip.setContentsMargins(16, 12, 14, 12)
+            issue_copy = QVBoxLayout()
+            self.issue_banner_title = QLabel("Wallets need attention")
+            self.issue_banner_title.setObjectName("issueHeading")
+            issue_copy.addWidget(self.issue_banner_title)
+            issue_banner_hint = QLabel("Other wallets can still finish scanning.")
+            issue_banner_hint.setObjectName("issueHint")
+            issue_copy.addWidget(issue_banner_hint)
+            issue_strip.addLayout(issue_copy, 1)
+            issue_review = QPushButton("Review")
+            issue_review.setObjectName("issueReview")
+            issue_review.clicked.connect(lambda: self.tabs.setCurrentIndex(self.issue_tab_index))
+            issue_strip.addWidget(issue_review)
+            self.issue_banner.hide()
+            main_body.addWidget(self.issue_banner)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.progress.setTextVisible(False)
         self.progress.hide()
         main_body.addWidget(self.progress)
+        self.progress_label = QLabel("Preparing balance scan…")
+        self.progress_label.setObjectName("muted")
+        self.progress_label.hide()
+        main_body.addWidget(self.progress_label)
         self.tabs = QTabWidget() if not setup else None
         if self.tabs:
-            overview = QWidget()
-            overview_layout = QVBoxLayout(overview)
+            overview = QScrollArea()
+            overview.setWidgetResizable(True)
+            overview.setFrameShape(QFrame.Shape.NoFrame)
+            overview.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
+            overview_content = QWidget()
+            overview_layout = QVBoxLayout(overview_content)
+            self.scan_scroll = overview
+            self.scan_content = overview_content
             overview_layout.setContentsMargins(0, 12, 0, 0)
-            self.browser_boxes = self.add_choices(overview_layout, "Browsers", ("Chrome", "Brave", "Chromium"), "All browsers")
-            self.wallet_boxes = self.add_choices(overview_layout, "Wallets", ("Phantom", "MetaMask", "Backpack", "Solflare", "Rabby", "Doge Labs", "Plug", "TON", "Uniswap", "DPal", "Exodus"), "All wallets")
+            quick_heading = QLabel("Scan now")
+            quick_heading.setFont(QFont(self.font().family(), self.font().pointSize() + 7, QFont.Weight.DemiBold))
+            overview_layout.addWidget(quick_heading)
+            quick_scope = QLabel("All browsers · All wallets")
+            quick_scope.setObjectName("muted")
+            overview_layout.addWidget(quick_scope)
+            customize = QPushButton("Choose what to scan  ▾")
+            overview_layout.addWidget(customize)
+            choices = QWidget()
+            choices_layout = QVBoxLayout(choices)
+            choices_layout.setContentsMargins(0, 0, 0, 0)
+            self.browser_boxes = self.add_choices(choices_layout, "Browsers", ("Chrome", "Brave", "Chromium"), "All browsers")
+            self.wallet_boxes = self.add_choices(choices_layout, "Wallets", ("Phantom", "MetaMask", "Backpack", "Solflare", "Rabby", "Doge Labs", "Plug", "TON", "Uniswap", "DPal", "Exodus"), "All wallets")
+            def update_scope():
+                browsers = len(self.selected(self.browser_boxes))
+                wallets = len(self.selected(self.wallet_boxes))
+                quick_scope.setText(f"{browsers} browser{'s' if browsers != 1 else ''} · {wallets} wallet types")
+            for box in (*self.browser_boxes.values(), *self.wallet_boxes.values()):
+                box.toggled.connect(update_scope)
+            update_scope()
+            choices.hide()
+            overview_layout.addWidget(choices)
+            def toggle_choices():
+                choices.setVisible(not choices.isVisible())
+                customize.setText("Hide scan choices  ▴" if choices.isVisible() else "Choose what to scan  ▾")
+                QTimer.singleShot(0, self.fit_scan_window)
+            customize.clicked.connect(toggle_choices)
             overview_layout.addStretch()
+            overview.setWidget(overview_content)
             self.tabs.addTab(overview, "Scan")
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.log.document().setMaximumBlockCount(800)
         self.log.setPlaceholderText("Setup messages appear here." if setup else "Scan progress appears here.")
+        self.log.verticalScrollBar().valueChanged.connect(self.on_log_scroll)
         if self.tabs:
             results = QWidget()
             results_layout = QVBoxLayout(results)
@@ -379,48 +497,120 @@ class Window(QWidget):
             self.result_summary.setObjectName("muted")
             results_layout.addWidget(self.result_summary)
             self.result_table = QTableWidget(0, 4)
+            self.result_table.setObjectName("resultTable")
+            self.result_table.setItemDelegate(OutlineSelectionDelegate(self.result_table))
             self.result_table.setHorizontalHeaderLabels(["Network", "Asset", "Balance", "Address"])
             for column in range(3):
                 self.result_table.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
             self.result_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+            header = self.result_table.horizontalHeader()
+            self.result_table.hideColumn(0)
+            header.hide()
+            header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+            header.resizeSection(1, 180)
+            header.resizeSection(2, 190)
+            self.result_table.setIconSize(QSize(34, 34))
+            header.setStretchLastSection(False)
+            header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            self.result_table.horizontalHeaderItem(2).setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self.result_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
             self.result_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectItems)
             self.result_table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
-            self.result_table.setAlternatingRowColors(True)
+            self.result_table.setAlternatingRowColors(False)
+            self.result_table.setShowGrid(False)
             self.result_table.verticalHeader().hide()
-            self.result_table.verticalHeader().setDefaultSectionSize(34)
+            self.result_table.verticalHeader().setDefaultSectionSize(48)
             self.result_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.result_table.customContextMenuRequested.connect(self.show_result_menu)
             QShortcut(QKeySequence.StandardKey.Copy, self.result_table, activated=self.copy_results)
             results_layout.addWidget(self.result_table)
             self.tabs.addTab(results, "Results")
+            self.tabs.setTabVisible(self.tabs.indexOf(results), False)
+            issues_page = QWidget()
+            issues_layout = QVBoxLayout(issues_page)
+            issues_layout.setContentsMargins(0, 12, 0, 0)
+            issues_layout.setSpacing(12)
+            issues_heading = QLabel("Wallets needing attention")
+            issues_heading.setObjectName("issueHeading")
+            issues_layout.addWidget(issues_heading)
+            issues_hint = QLabel("Enter the passwords for these wallets, then continue. If a wallet still cannot be opened, its saved format may not be supported yet. Completed balance checks stay saved.")
+            issues_hint.setObjectName("issueHint")
+            issues_hint.setWordWrap(True)
+            issues_layout.addWidget(issues_hint)
+            self.issue_retry = QPushButton("Enter wallet passwords")
+            self.issue_retry.setObjectName("primary")
+            self.issue_retry.clicked.connect(self.retry_with_password)
+            issues_layout.addWidget(self.issue_retry)
+            self.issue_table = QTableWidget(0, 3)
+            self.issue_table.setHorizontalHeaderLabels(["Wallet", "Browser profile", "What happened"])
+            self.issue_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+            self.issue_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+            self.issue_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+            self.issue_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+            self.issue_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+            self.issue_table.setAlternatingRowColors(True)
+            self.issue_table.setShowGrid(False)
+            self.issue_table.verticalHeader().hide()
+            self.issue_table.verticalHeader().setDefaultSectionSize(38)
+            issues_layout.addWidget(self.issue_table, 1)
+            self.issue_tab_index = self.tabs.addTab(issues_page, "Needs attention")
+            self.tabs.setTabVisible(self.issue_tab_index, False)
             capital = QWidget()
+            self.capital_page = capital
             capital_layout = QVBoxLayout(capital)
             capital_layout.setContentsMargins(0, 12, 0, 0)
+            total_card = QFrame()
+            total_card.setObjectName("capitalTotalCard")
+            total_row = QHBoxLayout(total_card)
+            total_row.setContentsMargins(18, 12, 18, 12)
+            self.capital_count = QLabel("Balances found")
+            total_row.addWidget(self.capital_count, 1)
+            self.capital_total = QLabel("+$0.00")
+            self.capital_total.setObjectName("capitalTotalValue")
+            total_row.addWidget(self.capital_total)
+            capital_layout.addWidget(total_card)
             self.capital_summary = QLabel("Complete a scan to see valued balances")
             self.capital_summary.setObjectName("muted")
             capital_layout.addWidget(self.capital_summary)
             self.capital_table = QTableWidget(0, 5)
+            self.capital_table.setObjectName("resultTable")
+            self.capital_table.setItemDelegate(OutlineSelectionDelegate(self.capital_table))
+            self.capital_table.setIconSize(QSize(34, 34))
             self.capital_table.setHorizontalHeaderLabels(["USD", "Network", "Asset", "Balance", "Address"])
             for column in range(4):
                 self.capital_table.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
             self.capital_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+            capital_header = self.capital_table.horizontalHeader()
+            capital_header.moveSection(capital_header.visualIndex(2), 0)
+            capital_header.moveSection(capital_header.visualIndex(1), 1)
+            capital_header.hide()
             self.capital_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
             self.capital_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectItems)
             self.capital_table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
-            self.capital_table.setAlternatingRowColors(True)
+            self.capital_table.setAlternatingRowColors(False)
+            self.capital_table.setShowGrid(False)
             self.capital_table.verticalHeader().hide()
-            self.capital_table.verticalHeader().setDefaultSectionSize(34)
+            self.capital_table.verticalHeader().setDefaultSectionSize(48)
             self.capital_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.capital_table.customContextMenuRequested.connect(lambda point: self.show_table_menu(self.capital_table, point))
             QShortcut(QKeySequence.StandardKey.Copy, self.capital_table, activated=lambda: self.copy_table(self.capital_table))
             capital_layout.addWidget(self.capital_table)
-            self.tabs.addTab(capital, "Capital")
-            self.tabs.addTab(self.log, "Console")
+            self.tabs.addTab(capital, "Results")
+            console_page = QWidget()
+            console_layout = QVBoxLayout(console_page)
+            console_layout.setContentsMargins(0, 8, 0, 0)
+            console_layout.addWidget(self.log, 1)
+            self.resume_scroll_button = QPushButton("↓  Jump to latest · Resume autoscroll")
+            self.resume_scroll_button.clicked.connect(self.resume_log_autoscroll)
+            self.resume_scroll_button.hide()
+            console_layout.addWidget(self.resume_scroll_button)
+            self.tabs.addTab(console_page, "Console")
             main_body.addWidget(self.tabs, 1)
             self.load_results()
             if self.has_saved_results:
-                self.tabs.setCurrentIndex(1)
+                self.tabs.setCurrentIndex(0)
                 self.status.setText("Saved results ready")
         else:
             main_body.addWidget(self.log, 1)
@@ -434,7 +624,15 @@ class Window(QWidget):
             self.import_key_button.setVisible(scanner_gate_enabled() and not vault_path().is_file() and not has_scanner_access())
             actions.addWidget(self.import_key_button)
         actions.addWidget(self.button, 1)
+        if not setup:
+            self.stop_button = QPushButton("Stop scan")
+            self.stop_button.clicked.connect(self.stop_scan)
+            self.stop_button.hide()
+            actions.addWidget(self.stop_button)
         main_body.addLayout(actions)
+        if not setup:
+            self.tabs.currentChanged.connect(self.update_issue_view)
+            self.tabs.currentChanged.connect(lambda _: QTimer.singleShot(0, self.resize_for_tab))
         if not setup:
             self.settings_page = QWidget()
             settings = QVBoxLayout(self.settings_page)
@@ -449,6 +647,9 @@ class Window(QWidget):
             settings_import = QPushButton("Import or replace Solana key")
             settings_import.clicked.connect(self.import_access_key)
             settings.addWidget(settings_import)
+            cache_import = QPushButton("Import saved balance cache")
+            cache_import.clicked.connect(self.import_balance_cache)
+            settings.addWidget(cache_import)
             settings.addSpacing(24)
             app_heading = QLabel("App")
             app_heading.setFont(QFont(self.font().family(), self.font().pointSize() + 3, QFont.Weight.DemiBold))
@@ -463,6 +664,34 @@ class Window(QWidget):
             settings.addStretch()
             self.page_stack.addWidget(self.settings_page)
         outer.addWidget(card)
+        if not setup:
+            self.resize_grip = QSizeGrip(self)
+            self.resize_grip.setFixedSize(20, 20)
+            self.resize_grip.raise_()
+            QTimer.singleShot(0, self.fit_scan_window)
+
+    def fit_scan_window(self):
+        if not hasattr(self, "scan_scroll"):
+            return
+        self.scan_content.layout().activate()
+        available = self.screen().availableGeometry()
+        chrome_height = self.height() - self.scan_scroll.viewport().height()
+        needed = chrome_height + self.scan_content.sizeHint().height() + 8
+        self.resize(self.width(), min(available.height(), max(self.minimumHeight(), needed)))
+        self.move(self.x(), max(available.top(), min(self.y(), available.bottom() - self.height() + 1)))
+
+    def resize_for_tab(self):
+        if self.tabs.currentIndex() == 0:
+            self.fit_scan_window()
+            return
+        available = self.screen().availableGeometry()
+        self.resize(self.width(), min(860, available.height()))
+        self.move(self.x(), max(available.top(), min(self.y(), available.bottom() - self.height() + 1)))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "resize_grip"):
+            self.resize_grip.move(self.width() - 25, self.height() - 25)
 
     def add_choices(self, layout, title, names, all_label):
         panel = QFrame()
@@ -509,6 +738,32 @@ class Window(QWidget):
         self.settings_button.setText("⚙" if showing_settings else "←")
         self.settings_button.setToolTip("Settings" if showing_settings else "Back to scanner")
         self.settings_button.setAccessibleName("Settings" if showing_settings else "Back to scanner")
+
+    def import_balance_cache(self):
+        if self.worker and self.worker.isRunning():
+            QMessageBox.information(self, "OneWallet", "Stop the scan before importing a balance cache.")
+            return
+        filename, _ = QFileDialog.getOpenFileName(self, "Import balance cache", str(Path.home()),
+                                                   "Balance cache (*.sqlite3.gpg *.sqlite3);;All files (*)")
+        if not filename:
+            return
+        from cache_backup import PassphraseRequired, import_backup
+        try:
+            counts = import_backup(filename)
+        except PassphraseRequired:
+            password, accepted = QInputDialog.getText(self, "Backup password", "Enter the backup password:",
+                                                       QLineEdit.EchoMode.Password)
+            if not accepted:
+                return
+            try:
+                counts = import_backup(filename, password)
+            except Exception as error:
+                QMessageBox.warning(self, "OneWallet", f"Could not import balance cache ({type(error).__name__}).")
+                return
+        except Exception as error:
+            QMessageBox.warning(self, "OneWallet", f"Could not import balance cache ({type(error).__name__}).")
+            return
+        QMessageBox.information(self, "OneWallet", f"Imported {sum(counts.values())} cached checks. Start a scan to show the saved balances.")
 
     def import_access_key(self):
         from holder_access import import_private_key, vault_path
@@ -583,14 +838,25 @@ class Window(QWidget):
             self.close()
             return
         self.button.setEnabled(False)
+        if not self.setup:
+            self.stop_button.setEnabled(True)
+            self.stop_button.show()
         self.progress.setRange(0, 0)
         self.progress.show()
+        self.balance_started_at = None
+        self.progress_label.setText("Preparing balance scan…")
+        self.progress_label.show()
         if self.setup:
             self.worker = SetupWorker()
             self.worker.status.connect(self.set_status)
             self.worker.done.connect(self.finish)
         else:
             self.saved_banner.hide()
+            self.issues.clear()
+            self.issue_table.setRowCount(0)
+            self.issue_banner.hide()
+            self.tabs.setTabVisible(self.issue_tab_index, False)
+            self.issue_retry.setEnabled(False)
             self.result_table.setRowCount(0)
             self.result_keys.clear()
             self.capital_table.setRowCount(0)
@@ -602,9 +868,11 @@ class Window(QWidget):
             if not browsers or not wallets:
                 self.set_status("Choose at least one browser and wallet")
                 self.button.setEnabled(True)
+                self.stop_button.hide()
                 self.progress.setRange(0, 1)
                 return
-            self.worker = ScanWorker(browsers, wallets)
+            self.worker = ScanWorker(browsers, wallets, self.add_password_on_next_scan)
+            self.add_password_on_next_scan = False
             self.worker.output.connect(self.append_output)
             self.worker.question.connect(self.ask)
             self.worker.prices_ready.connect(self.set_prices)
@@ -612,7 +880,20 @@ class Window(QWidget):
             self.set_status("Scanning…")
         self.worker.start()
 
+    def stop_scan(self):
+        if isinstance(self.worker, ScanWorker) and self.worker.isRunning():
+            self.stop_button.setEnabled(False)
+            self.status.setText("Stopping scan…")
+            self.worker.cancel()
+
     def ask(self, label, secret):
+        if self.password_retry_active:
+            if label.startswith("Add another wallet password?"):
+                self.worker.respond("y" if self.pending_wallet_passwords else "n")
+                return
+            if label.startswith("Wallet password to save") and self.pending_wallet_passwords:
+                self.worker.respond(self.pending_wallet_passwords.pop(0))
+                return
         if not secret and ("[Y/n]" in label or "[y/N]" in label):
             choice = QMessageBox.question(self, "Wallet Scanner", label.split("[")[0].strip(),
                                           QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -640,10 +921,11 @@ class Window(QWidget):
         content = QVBoxLayout(card)
         content.setContentsMargins(24, 24, 24, 24)
         content.setSpacing(14)
-        title = QLabel("Enter password" if secret else "Your answer")
+        password_file_prompt = secret and "password-file encryption password" in label.casefold()
+        title = QLabel("Unlock saved password list" if password_file_prompt else "Enter password" if secret else "Your answer")
         title.setFont(QFont(self.font().family(), self.font().pointSize() + 4, QFont.Weight.DemiBold))
         content.addWidget(title)
-        hint = QLabel(label)
+        hint = QLabel("Enter the password that protects your saved wallet password list. This is separate from your wallet passwords." if password_file_prompt else label)
         hint.setObjectName("muted")
         hint.setWordWrap(True)
         content.addWidget(hint)
@@ -678,12 +960,202 @@ class Window(QWidget):
             self.output_line += message
             while "\n" in self.output_line:
                 line, self.output_line = self.output_line.split("\n", 1)
-                self.add_result_line(line.strip())
-        cursor = self.log.textCursor()
+                line = line.strip()
+                self.add_result_line(line)
+                self.add_issue_line(line)
+                self.add_progress_line(line)
+        scrollbar = self.log.verticalScrollBar()
+        previous_position = scrollbar.value()
+        self.log_programmatic_scroll = True
+        cursor = QTextCursor(self.log.document())
         cursor.movePosition(QTextCursor.MoveOperation.End)
         cursor.insertText(message)
-        self.log.setTextCursor(cursor)
-        self.log.ensureCursorVisible()
+        if self.log_follow:
+            scrollbar.setValue(scrollbar.maximum())
+        else:
+            scrollbar.setValue(previous_position)
+        self.log_programmatic_scroll = False
+
+    def on_log_scroll(self, position):
+        if self.tabs and not self.log_programmatic_scroll and self.log_follow and position < self.log.verticalScrollBar().maximum():
+            self.log_follow = False
+            self.resume_scroll_button.show()
+
+    def resume_log_autoscroll(self):
+        self.log_follow = True
+        self.resume_scroll_button.hide()
+        self.log_programmatic_scroll = True
+        self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
+        self.log_programmatic_scroll = False
+
+    def add_progress_line(self, line):
+        match = re.fullmatch(r"Balance progress: (\d+)/(\d+)", line)
+        if not match:
+            return
+        done, total = map(int, match.groups())
+        if done == 0:
+            self.balance_started_at = time.monotonic()
+        self.progress.setRange(0, total + 1)
+        self.progress.setValue(min(done, total))
+        if total == 0:
+            self.progress_label.setText("No balance checks needed · cached results are current")
+            return
+        remaining = "Estimating time…"
+        elapsed = time.monotonic() - self.balance_started_at if self.balance_started_at else 0
+        if done > 0 and elapsed >= 10:
+            seconds = round(elapsed * (total - done) / done)
+            remaining = f"About {max(1, round(seconds / 60))} min remaining" if seconds >= 60 else f"About {max(1, seconds)} sec remaining"
+        self.progress_label.setText(f"Balance checks: {done:,} of {total:,} · {remaining}")
+
+    def add_issue_line(self, line):
+        wallets = r"Doge Labs|MetaMask|Backpack|Solflare|Uniswap|Phantom|Exodus|Rabby|Plug|DPal|TON"
+        browsers = r"chrome|brave-system|brave|chromium-system|chromium"
+        match = re.fullmatch(rf"(?P<source>(?:{browsers})/.+?) (?P<wallet>{wallets}): failed(?: \((?P<reason>[^)]+)\))?", line)
+        if not match:
+            match = re.fullmatch(rf"UNEXPORTED: (?P<wallet>{wallets}) (?P<source>(?:{browsers})/.+?) (?:master key|vault) \((?P<reason>[^)]+)\)", line)
+        if not match:
+            match = re.fullmatch(rf"UNEXPORTED (?P<wallet>{wallets}) (?P<source>(?:{browsers})/.+?): (?P<reason>.+)", line)
+        if match:
+            self.record_issue(match.group("source"), match.group("wallet"), match.group("reason") or "failed")
+        elif line.startswith("DERIVATION ERROR"):
+            self.record_issue("Saved wallet", "Address generation", "Could not derive an address")
+
+    def record_issue(self, source, wallet, reason):
+        key = (source, wallet)
+        browser, _, profile = source.partition("/")
+        browser_name = {"chrome": "Chrome", "brave": "Brave", "brave-system": "Brave (system)",
+                        "chromium": "Chromium", "chromium-system": "Chromium (system)"}.get(browser, "Saved wallet")
+        profile_name = profile if re.fullmatch(r"Default|Profile \d+", profile) else "Other profile"
+        location = f"{browser_name} · {profile_name}" if profile else browser_name
+        explanation = "Saved passwords did not unlock it" if "no saved password worked" in reason.lower() else "Could not open saved wallet"
+        if key in self.issues:
+            row = self.issues[key]
+        else:
+            row = self.issue_table.rowCount()
+            self.issue_table.insertRow(row)
+            self.issue_table.setItem(row, 0, QTableWidgetItem(wallet))
+            self.issue_table.setItem(row, 1, QTableWidgetItem(location))
+            self.issues[key] = row
+        self.issue_table.setItem(row, 2, QTableWidgetItem(explanation))
+        count = len(self.issues)
+        self.issue_banner_title.setText(f"{count} wallet{'s' if count != 1 else ''} need{'s' if count == 1 else ''} attention")
+        self.tabs.setTabVisible(self.issue_tab_index, True)
+        self.tabs.setTabText(self.issue_tab_index, f"Needs attention ({count})")
+        self.update_issue_view()
+
+    def update_issue_view(self):
+        on_issues = self.tabs.currentIndex() == self.issue_tab_index
+        self.issue_banner.setVisible(bool(self.issues) and not on_issues)
+        self.button.setVisible(not on_issues)
+
+    def retry_with_password(self):
+        if self.worker and self.worker.isRunning():
+            return
+        password_file = Path.home() / "phantom-vault-passwords.json.gpg"
+        saved_passwords = []
+        if password_file.is_file():
+            passphrase = self.session_passwords.get("password_file")
+            if not passphrase:
+                passphrase, accepted = QInputDialog.getText(self, "Saved passwords", "Unlock your saved password list:", QLineEdit.EchoMode.Password)
+                if not accepted:
+                    return
+            try:
+                from export_phantom import gpg_bytes
+                saved_data = json.loads(gpg_bytes(password_file.read_bytes(), passphrase, decrypt_mode=True))
+                if saved_data.get("format") != "phantom-passwords-v1" or not isinstance(saved_data.get("passwords"), list) or not all(isinstance(item, str) for item in saved_data["passwords"]):
+                    raise ValueError("Invalid password list")
+                saved_passwords = saved_data["passwords"]
+            except Exception:
+                QMessageBox.warning(self, "Saved passwords", "Could not unlock the saved password list. Check its encryption password and try again.")
+                self.session_passwords.pop("password_file", None)
+                return
+            self.session_passwords["password_file"] = passphrase
+        dialog = QDialog(self)
+        dialog.setObjectName("passwordDialog")
+        dialog.setWindowTitle("Wallet passwords")
+        dialog.setMinimumWidth(440)
+        shell = QVBoxLayout(dialog)
+        shell.setContentsMargins(22, 22, 22, 22)
+        card = QFrame()
+        card.setObjectName("card")
+        content = QVBoxLayout(card)
+        content.setContentsMargins(24, 24, 24, 24)
+        content.setSpacing(14)
+        count = len(self.issues)
+        title = QLabel(f"{count} wallet{'s' if count != 1 else ''} could not be unlocked")
+        title.setFont(QFont(self.font().family(), self.font().pointSize() + 4, QFont.Weight.DemiBold))
+        content.addWidget(title)
+        hint = QLabel("Please enter your wallet passwords, then click Continue. Add as many as you need.")
+        hint.setObjectName("muted")
+        content.addWidget(hint)
+        saved_label = QLabel(f"{len(saved_passwords)} wallet password{'s' if len(saved_passwords) != 1 else ''} already saved in OneWallet")
+        saved_label.setObjectName("issueHeading")
+        content.addWidget(saved_label)
+        password_list = QScrollArea()
+        password_list.setWidgetResizable(True)
+        password_list.setFrameShape(QFrame.Shape.NoFrame)
+        password_list.setMaximumHeight(260)
+        password_list.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
+        list_content = QWidget()
+        list_layout = QVBoxLayout(list_content)
+        list_layout.setContentsMargins(0, 0, 0, 0)
+        list_layout.setSpacing(8)
+        def password_row(value="", placeholder="", readonly=False):
+            row = QHBoxLayout()
+            field = QLineEdit()
+            field.setText(value)
+            field.setPlaceholderText(placeholder)
+            field.setReadOnly(readonly)
+            field.setEchoMode(QLineEdit.EchoMode.Password)
+            row.addWidget(field, 1)
+            eye = QPushButton("👁")
+            eye.setObjectName("passwordEye")
+            eye.setFixedSize(40, 40)
+            eye.setToolTip("Show or hide password")
+            eye.setAccessibleName("Show password")
+            def toggle():
+                showing = field.echoMode() == QLineEdit.EchoMode.Password
+                field.setEchoMode(QLineEdit.EchoMode.Normal if showing else QLineEdit.EchoMode.Password)
+                eye.setAccessibleName("Hide password" if showing else "Show password")
+            eye.clicked.connect(toggle)
+            row.addWidget(eye)
+            list_layout.addLayout(row)
+            return field
+        for saved in saved_passwords:
+            password_row(saved, readonly=True)
+        password_list.setWidget(list_content)
+        content.addWidget(password_list)
+        fields = []
+        def add_entry():
+            field = password_row(placeholder=f"New wallet password {len(fields) + 1}")
+            fields.append(field)
+            field.setFocus()
+        add_entry()
+        add_more = QPushButton("+ Add another password")
+        add_more.clicked.connect(add_entry)
+        content.addWidget(add_more)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(dialog.reject)
+        buttons.addWidget(cancel)
+        proceed = QPushButton("Continue")
+        proceed.setObjectName("primary")
+        proceed.clicked.connect(dialog.accept)
+        buttons.addWidget(proceed)
+        content.addLayout(buttons)
+        shell.addWidget(card)
+        if not dialog.exec():
+            return
+        passwords = [field.text() for field in fields if field.text()]
+        if not passwords:
+            QMessageBox.warning(self, "Wallet passwords", "Enter at least one wallet password to continue.")
+            return
+        self.pending_wallet_passwords = passwords
+        self.password_retry_active = True
+        self.add_password_on_next_scan = True
+        self.tabs.setCurrentIndex(0)
+        self.start()
 
     def add_result_line(self, line):
         if not line.startswith("NONZERO "):
@@ -712,6 +1184,8 @@ class Window(QWidget):
         self.result_table.insertRow(row)
         for column, value in enumerate((network, asset, balance, address)):
             self.result_table.setItem(row, column, QTableWidgetItem(value))
+        self.style_holding(row)
+        self.sort_results_by_value()
         self.result_summary.setText(f"{len(self.result_keys)} nonzero balance{'s' if len(self.result_keys) != 1 else ''} found")
         if self.prices:
             self.render_capital()
@@ -739,7 +1213,9 @@ class Window(QWidget):
                 self.result_table.insertRow(row)
                 for column, value in enumerate(values):
                     self.result_table.setItem(row, column, QTableWidgetItem(value))
+                self.style_holding(row)
             self.result_summary.setText(f"Saved results: {len(self.result_keys)} nonzero balance{'s' if len(self.result_keys) != 1 else ''}")
+            self.sort_results_by_value()
             self.has_saved_results = True
             self.saved_label.setText(f"{len(self.result_keys)} saved nonzero balances")
             self.saved_banner.show()
@@ -769,27 +1245,90 @@ class Window(QWidget):
 
     def set_prices(self, prices):
         self.prices = prices
+        self.sort_results_by_value()
         self.render_capital()
+
+    @staticmethod
+    @lru_cache(maxsize=128)
+    def asset_icon(ticker):
+        marks = {
+            "SOL": ("#17151f", '<path fill="#79edc4" d="M10 12h23l-4 4H6zm-4 7h23l4 4H10zm4 7h23l-4 4H6z"/>'),
+            "ETH": ("#384668", '<path fill="#dbe3ff" d="m20 5 9 15-9 5-9-5z"/><path fill="#99b0ff" d="m11 22 9 6 9-6-9 13z"/>'),
+            "USDC": ("#2775ca", '<path fill="none" stroke="white" stroke-width="2" d="M13 10q-11 10 0 20m14-20q11 10 0 20m-3-15c-9-5-14 5-4 5s5 10-4 5m4-15v4m0 12v4"/>'),
+            "DAI": ("#db981b", '<path fill="none" stroke="white" stroke-width="2.4" d="M14 10h6a10 10 0 010 20h-6zm-5 8h24M9 22h24"/>'),
+        }
+        color, mark = marks.get(ticker.upper(), ("#66758b", '<path fill="#edf2fa" d="m20 9 11 11-11 11L9 20z"/>'))
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="{color}"/>{mark}</svg>'
+        icon = QPixmap()
+        icon.loadFromData(svg.encode(), "SVG")
+        return QIcon(icon)
+
+    def style_holding(self, row):
+        asset = self.result_table.item(row, 1)
+        font = asset.font()
+        font.setWeight(QFont.Weight.DemiBold)
+        asset.setFont(font)
+        asset.setIcon(self.asset_icon(asset.text()))
+        amount = self.result_table.item(row, 2)
+        amount.setForeground(QColor("#f7f8fc"))
+        self.result_summary.hide()
+        self.result_table.item(row, 2).setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        address = self.result_table.item(row, 3)
+        address.setForeground(QColor("#8595aa"))
+        address.setToolTip(address.text())
+
+    def sort_results_by_value(self):
+        if not self.prices:
+            return
+        from capital_prices import PRICE_IDS
+        rows = []
+        for row in range(self.result_table.rowCount()):
+            values = [self.result_table.item(row, column).text() for column in range(4)]
+            network, asset, amount, _ = values
+            coin = self.prices["coins"].get(PRICE_IDS.get((network, asset))) if self.prices else None
+            usd = None
+            if coin:
+                try:
+                    if amount.endswith(" base units"):
+                        decimals = coin.get("decimals")
+                        if isinstance(decimals, int) and 0 <= decimals <= 30:
+                            tokens = Decimal(amount.removesuffix(" base units")) / (Decimal(10) ** decimals)
+                        else:
+                            tokens = None
+                    else:
+                        tokens = Decimal(amount)
+                    if tokens is not None:
+                        usd = tokens * Decimal(coin["price"])
+                except (InvalidOperation, TypeError, ValueError):
+                    pass
+            rows.append((usd, values))
+        rows.sort(key=lambda item: (item[0] is not None, item[0] or Decimal(0)), reverse=True)
+        for row, (_, values) in enumerate(rows):
+            for column, value in enumerate(values):
+                self.result_table.item(row, column).setText(value)
+            self.style_holding(row)
 
     def render_capital(self):
         from capital_prices import PRICE_IDS
         self.capital_table.setRowCount(0)
         if not self.prices:
-            self.capital_summary.setText("Prices unavailable; balances remain in Results")
-            return
+            self.capital_summary.setText("USD prices unavailable")
         valued = []
+        total_value = Decimal(0)
         unpriced = 0
         for row in range(self.result_table.rowCount()):
             network, asset, amount, address = (self.result_table.item(row, column).text() for column in range(4))
-            coin = self.prices["coins"].get(PRICE_IDS.get((network, asset)))
+            coin = self.prices["coins"].get(PRICE_IDS.get((network, asset))) if self.prices else None
             if not coin:
                 unpriced += 1
+                valued.append((None, network, asset, amount, address))
                 continue
             try:
                 if amount.endswith(" base units"):
                     decimals = coin.get("decimals")
                     if not isinstance(decimals, int) or not 0 <= decimals <= 30:
                         unpriced += 1
+                        valued.append((None, network, asset, amount, address))
                         continue
                     tokens = Decimal(amount.removesuffix(" base units")) / (Decimal(10) ** decimals)
                     amount = format(tokens, "f")
@@ -798,17 +1337,49 @@ class Window(QWidget):
                 usd = tokens * Decimal(coin["price"])
             except (InvalidOperation, TypeError, ValueError):
                 unpriced += 1
+                valued.append((None, network, asset, amount, address))
                 continue
-            if usd > Decimal("0.01"):
-                valued.append((usd, network, asset, amount, address))
-        valued.sort(key=lambda item: item[0], reverse=True)
+            total_value += usd
+            valued.append((usd, network, asset, amount, address))
+        valued.sort(key=lambda item: item[0] if item[0] is not None else Decimal("-1"), reverse=True)
         for usd, network, asset, amount, address in valued:
             row = self.capital_table.rowCount()
             self.capital_table.insertRow(row)
-            for column, value in enumerate((f"${usd:,.2f}", network, asset, amount, address)):
+            for column, value in enumerate((f"＋ ${usd:,.2f}" if usd is not None else "—", network, asset, amount, address)):
                 self.capital_table.setItem(row, column, QTableWidgetItem(value))
-        date = datetime.fromtimestamp(self.prices["saved_at"]).strftime("%b %d")
-        self.capital_summary.setText(f"{len(valued)} balances over $0.01 · USD prices from {date}" + (f" · {unpriced} without prices" if unpriced else ""))
+            ticker_item = self.capital_table.item(row, 2)
+            ticker_item.setIcon(self.asset_icon(asset))
+            ticker_font = ticker_item.font()
+            ticker_font.setWeight(QFont.Weight.DemiBold)
+            ticker_item.setFont(ticker_font)
+            for column in (0, 3):
+                self.capital_table.item(row, column).setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                value_item = self.capital_table.item(row, column)
+                value_font = value_item.font()
+                value_font.setWeight(QFont.Weight.Normal)
+                value_item.setFont(value_font)
+                value_item.setForeground(QColor("#62F99B" if column == 0 and usd is not None else "#f7f8fc"))
+            for column in (1, 4):
+                self.capital_table.item(row, column).setForeground(QColor("#f7f8fc"))
+            self.capital_table.item(row, 4).setToolTip(address)
+        date = datetime.fromtimestamp(self.prices["saved_at"]).strftime("%b %d, %Y at %I:%M %p") if self.prices else None
+        total = total_value
+        self.capital_count.setText(f"{self.result_table.rowCount()} balances found")
+        self.capital_total.setText(f"＋ ${total:,.2f}")
+        self.capital_summary.setText(f"USD prices from {date}" if date else "USD prices unavailable")
+        self.result_summary.show()
+        self.result_summary.setText(f"{self.result_table.rowCount()} balances · ${total:,.2f} known value")
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.MouseButtonPress:
+            for name in ("result_table", "capital_table"):
+                table = getattr(self, name, None)
+                if table is None:
+                    continue
+                inside = watched is table.viewport()
+                if not inside or not table.indexAt(event.position().toPoint()).isValid():
+                    table.clearSelection()
+        return super().eventFilter(watched, event)
 
     def copy_results(self):
         self.copy_table(self.result_table)
@@ -827,19 +1398,23 @@ class Window(QWidget):
         QApplication.clipboard().setText(text)
 
     def show_result_menu(self, point):
-        self.show_table_menu(self.result_table, point)
+        item = self.result_table.itemAt(point)
+        if item:
+            menu = QMenu(self.result_table)
+            menu.addAction("Copy", lambda: QApplication.clipboard().setText(item.text()))
+            menu.exec(self.result_table.viewport().mapToGlobal(point))
 
     def show_table_menu(self, table, point):
         item = table.itemAt(point)
         menu = QMenu(table)
         if item:
-            menu.addAction("Copy cell", lambda: QApplication.clipboard().setText(item.text()))
-        if table.selectedIndexes():
-            menu.addAction("Copy selection", lambda: self.copy_table(table))
+            menu.addAction("Copy", lambda: QApplication.clipboard().setText(item.text()))
         if not menu.isEmpty():
             menu.exec(table.viewport().mapToGlobal(point))
 
     def finish(self, message):
+        self.pending_wallet_passwords.clear()
+        self.password_retry_active = False
         self.set_status(message)
         if self.tabs:
             if message == "Scan finished":
@@ -854,12 +1429,16 @@ class Window(QWidget):
                 self.load_results()
             if not self.result_keys:
                 self.result_summary.setText("No nonzero balances found" if message == "Scan finished" else "Scan incomplete; see Console")
-            self.tabs.setCurrentIndex(1)
+            self.issue_retry.setEnabled(bool(self.issues))
+            self.tabs.setCurrentIndex(self.issue_tab_index if self.issues else self.tabs.indexOf(self.capital_page))
         if message.startswith("Scan stopped"):
             self.session_passwords.clear()
         self.progress.setRange(0, 1)
         self.progress.setValue(1 if message in ("Ready to scan", "Scan finished") else 0)
         self.progress.hide()
+        self.progress_label.hide()
+        if not self.setup:
+            self.stop_button.hide()
         self.button.setEnabled(self.setup or (bool(self.selected(self.browser_boxes)) and bool(self.selected(self.wallet_boxes))))
         if self.setup and message == "Ready to scan":
             self.button.setText("Open Wallet Scanner")

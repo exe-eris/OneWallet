@@ -77,7 +77,7 @@ def batch_results(url, payload):
     return indexed
 
 
-def evm(db, url, addresses, batch_size, retry_only=False, failure_streak=0):
+def evm(db, url, addresses, batch_size, retry_only=False, failure_streak=0, progress=None):
     print("Ethereum tokens: requesting chain ID", flush=True)
     if int(rpc(url, "eth_chainId", []), 16) != 1:
         raise ValueError("token scan requires Ethereum mainnet RPC")
@@ -110,13 +110,14 @@ def evm(db, url, addresses, batch_size, retry_only=False, failure_streak=0):
         db.commit()
         completed += len(batch)
         print(f"Ethereum RPC result: {completed}/{len(jobs)} checked, {batch_errors} errors in this request", flush=True)
+        if progress and not retry_only: progress(len(batch))
         if retry_only and failures >= 5:
             print("Ethereum tokens: stopped after five failed retry batches in a row", flush=True)
             break
     return failures
 
 
-def solana(db, url, addresses, batch_size, retry_only=False, failure_streak=0):
+def solana(db, url, addresses, batch_size, retry_only=False, failure_streak=0, progress=None):
     print("Solana tokens: requesting genesis hash", flush=True)
     genesis = rpc(url, "getGenesisHash", [])
     if genesis != "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d":
@@ -177,6 +178,7 @@ def solana(db, url, addresses, batch_size, retry_only=False, failure_streak=0):
         db.commit()
         completed += len(batch)
         print(f"Solana RPC result: {completed}/{len(jobs)} checked, {batch_errors} errors in this request", flush=True)
+        if progress and not retry_only: progress(len(batch))
         if retry_only and failures >= 5:
             print("Solana tokens: stopped after five failed retry batches in a row", flush=True)
             break
@@ -222,14 +224,14 @@ def report(db, evm_addresses, solana_addresses):
     return errors + (len(expected) - checked)
 
 
-def scan_parallel(db_path, evm_url, evm_addresses, solana_url, solana_addresses, batch_size):
+def scan_parallel(db_path, evm_url, evm_addresses, solana_url, solana_addresses, batch_size, progress=None):
     """Run the two independent RPC scans with one SQLite connection per thread."""
     def run(scanner, url, addresses, size, chain):
         connection = sqlite3.connect(db_path, timeout=30)
         try:
             connection.execute("PRAGMA busy_timeout=30000")
             try:
-                streak = scanner(connection, url, addresses, size)
+                streak = scanner(connection, url, addresses, size, progress=progress)
                 first_error = False
             except Exception as exc:
                 print(f"{chain}: initial request failed ({type(exc).__name__}); retrying after the other chain finishes", flush=True)

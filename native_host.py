@@ -2,6 +2,7 @@
 """Read-only bridge from OneWallet to the local scanner's public result cache."""
 import json
 import os
+import subprocess
 import struct
 import sys
 import time
@@ -55,6 +56,19 @@ def snapshot():
 
 def handle(message):
     action = message.get("action") if isinstance(message, dict) else None
+    if action == "openScanner":
+        shared = Path(os.environ["SNAP_USER_COMMON"]) if os.environ.get("SNAP_USER_COMMON") else HOME / "snap/firefox/common"
+        trigger = shared / "OneWallet/open-scanner.request"
+        if not trigger.is_file():
+            if not os.environ.get("SNAP_NAME") and Path("/usr/bin/onewallet-scanner").is_file():
+                subprocess.Popen(["/usr/bin/onewallet-scanner"], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                return {"ok": True}
+            return {"ok": False, "error": "Desktop launch service is unavailable"}
+        fd = os.open(trigger, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
+        with os.fdopen(fd, "w") as output:
+            output.write(f"{time.time_ns()}\n")
+        return {"ok": True}
     if action == "snapshot":
         return {"ok": True, **snapshot()}
     if action == "prices":

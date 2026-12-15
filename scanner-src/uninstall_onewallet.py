@@ -1,5 +1,4 @@
 """Remove OneWallet's local scanner and its user data after confirmation."""
-import hashlib
 import os
 import shutil
 import subprocess
@@ -12,16 +11,6 @@ ARCHIVE_PATTERNS = (
     "brave-system-wallets-v2-*.txt.gpg", "chromium-wallets-v2-*.txt.gpg",
     "chromium-system-wallets-v2-*.txt.gpg", "phantom-seeds-*.txt.gpg",
 )
-
-
-def password_backup_ready():
-    home = Path.home()
-    source = home / "phantom-vault-passwords.json.gpg"
-    fork = home / "Desktop/OneWalletDesktopPKTechnicalDebtPayment"
-    if not fork.is_dir() or not source.is_file():
-        return True
-    backup = fork / ".local-private/phantom-vault-passwords.json.gpg"
-    return backup.is_file() and hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(backup.read_bytes()).digest()
 
 
 def _installed_package():
@@ -49,6 +38,11 @@ def uninstall_user_data():
         home / ".local/share/onewallet",
         home / "snap/brave/common/OneWallet",
         home / "snap/chromium/common/OneWallet",
+        home / "snap/firefox/common/OneWallet",
+        home / ".mozilla/native-messaging-hosts/com.onewallet.scanner.json",
+        home / "snap/firefox/common/.mozilla/native-messaging-hosts/com.onewallet.scanner.json",
+        home / ".config/systemd/user/onewallet-open-scanner.path",
+        home / ".config/systemd/user/onewallet-open-scanner.service",
     ]
     for pattern in ARCHIVE_PATTERNS:
         targets.extend(home.glob(pattern))
@@ -70,8 +64,8 @@ def uninstall_user_data():
 
 
 def uninstall():
-    if not password_backup_ready():
-        raise RuntimeError("The local password backup is missing or differs from the original. Uninstall cancelled.")
+    subprocess.run(["systemctl", "--user", "disable", "--now", "onewallet-open-scanner.path"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     if _installed_package():
         result = subprocess.run(["pkexec", "apt-get", "purge", "-y", "onewallet-desktop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         if result.returncode:

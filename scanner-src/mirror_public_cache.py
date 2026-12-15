@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def mirror(source):
-    for browser in ("brave", "chromium"):
+    for browser in ("brave", "chromium", "firefox"):
         common = Path.home() / "snap" / browser / "common"
         if not common.is_dir():
             continue

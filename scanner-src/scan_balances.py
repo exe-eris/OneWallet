@@ -7,6 +7,7 @@ import json
 import os
 import sqlite3
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -155,7 +156,7 @@ def rpc(url, method, params):
     return response["result"]
 
 
-def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7):
+def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7, progress=None):
     observed = int(rpc(url, "eth_chainId", []), 16)
     if observed != chain_id: raise RuntimeError(f"EVM endpoint chain ID {observed} does not match requested {chain_id}")
     chain = f"evm:{chain_id}"
@@ -182,6 +183,7 @@ def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7):
             consecutive_errors += 1
         db.commit()
         checked += len(batch)
+        if progress: progress(len(batch))
         print(f"{chain}: checked {checked}/{len(remaining)} addresses", flush=True)
         if consecutive_errors >= 3:
             print(f"{chain}: stopped after repeated RPC errors; run again to retry")
@@ -190,7 +192,7 @@ def scan_evm(db, chain_id, url, addresses, batch_size, refresh, max_age_days=7):
     print(f"{chain}: batch pass ended; errors remain retryable")
 
 
-def scan_solana(db, url, addresses, refresh, max_age_days=7):
+def scan_solana(db, url, addresses, refresh, max_age_days=7, progress=None):
     genesis = rpc(url, "getGenesisHash", [])
     chain = f"solana:{genesis}"
     remaining = pending(db, chain, addresses, refresh, max_age_days)
@@ -213,6 +215,7 @@ def scan_solana(db, url, addresses, refresh, max_age_days=7):
             for address in batch: save_result(db, chain, address, None, "lamports", "error")
             consecutive_errors += 1
         db.commit()
+        if progress: progress(len(batch))
         if consecutive_errors >= 3:
             print(f"{chain}: stopped after repeated RPC errors; run again to retry")
             break
@@ -220,7 +223,7 @@ def scan_solana(db, url, addresses, refresh, max_age_days=7):
     print(f"{chain}: batch pass ended; errors remain retryable")
 
 
-def scan_bitcoin(db, base_url, addresses, refresh, delay, max_age_days=7):
+def scan_bitcoin(db, base_url, addresses, refresh, delay, max_age_days=7, progress=None):
     chain = "bitcoin:mainnet"
     remaining = pending(db, chain, addresses, refresh, max_age_days)
     print(f"{chain}: {len(remaining)} addresses to check")
@@ -237,6 +240,7 @@ def scan_bitcoin(db, base_url, addresses, refresh, delay, max_age_days=7):
             save_result(db, chain, address, None, "sats", "error")
             consecutive_errors += 1
         if index % 20 == 0: db.commit()
+        if progress: progress(1)
         if consecutive_errors >= 3:
             print(f"{chain}: stopped after repeated API errors; run again to retry")
             break
@@ -315,6 +319,7 @@ def main(argv=None, *, archive_password=None):
         import scan_tokens
         scan_tokens.setup(db)
     evm_mainnet_url = None
+    evm_specs = []
     for spec in args.evm_rpc:
         try:
             number, url = spec.split("=", 1)
@@ -322,14 +327,32 @@ def main(argv=None, *, archive_password=None):
             if not url.startswith(("http://", "https://")): raise ValueError
         except ValueError:
             ap.error("--evm-rpc must be CHAIN_ID=URL")
-        scan_evm(db, chain_id, url, by_network["evm"], args.batch_size, args.refresh, args.max_age_days)
+        evm_specs.append((chain_id, url))
+    total_checks = sum(len(pending(db, f"evm:{chain_id}", by_network["evm"], args.refresh, args.max_age_days)) for chain_id, _ in evm_specs)
+    if args.solana_rpc:
+        total_checks += len(pending(db, "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d", by_network["solana"], args.refresh, args.max_age_days))
+    if args.bitcoin_esplora:
+        total_checks += len(pending(db, "bitcoin:mainnet", by_network["bitcoin"], args.refresh, args.max_age_days))
+    if args.tokens:
+        total_checks += sum(scan_tokens.due(db, "evm:1", name, contract, address) for name, contract in scan_tokens.ETH_TOKENS.items() for address in by_network["evm"])
+        total_checks += sum(scan_tokens.due(db, "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d", name, mint, address) for name, mint in scan_tokens.SOL_TOKENS.items() for address in by_network["solana"])
+    progress_lock = threading.Lock()
+    completed_checks = 0
+    print(f"Balance progress: 0/{total_checks}", flush=True)
+    def advance(count):
+        nonlocal completed_checks
+        with progress_lock:
+            completed_checks += count
+            print(f"Balance progress: {min(completed_checks, total_checks)}/{total_checks}", flush=True)
+    for chain_id, url in evm_specs:
+        scan_evm(db, chain_id, url, by_network["evm"], args.batch_size, args.refresh, args.max_age_days, progress=advance)
         if chain_id == 1: evm_mainnet_url = url
-    if args.solana_rpc: scan_solana(db, args.solana_rpc, by_network["solana"], args.refresh, args.max_age_days)
-    if args.bitcoin_esplora: scan_bitcoin(db, args.bitcoin_esplora, by_network["bitcoin"], args.refresh, args.bitcoin_delay, args.max_age_days)
+    if args.solana_rpc: scan_solana(db, args.solana_rpc, by_network["solana"], args.refresh, args.max_age_days, progress=advance)
+    if args.bitcoin_esplora: scan_bitcoin(db, args.bitcoin_esplora, by_network["bitcoin"], args.refresh, args.bitcoin_delay, args.max_age_days, progress=advance)
     if args.tokens:
         if not evm_mainnet_url or not args.solana_rpc:
             ap.error("--tokens requires Ethereum mainnet and Solana RPC endpoints")
-        scan_tokens.scan_parallel(args.db.expanduser().resolve(), evm_mainnet_url, by_network["evm"], args.solana_rpc, by_network["solana"], args.batch_size)
+        scan_tokens.scan_parallel(args.db.expanduser().resolve(), evm_mainnet_url, by_network["evm"], args.solana_rpc, by_network["solana"], args.batch_size, progress=advance)
         token_errors = scan_tokens.report(db, by_network["evm"], by_network["solana"])
     report(db, addresses)
     positive = set()

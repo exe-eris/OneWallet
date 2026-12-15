@@ -2,16 +2,11 @@
 set -euo pipefail
 SOURCE_DIR="/opt/onewallet/scanner"
 USER_DIR="$HOME/.local/share/onewallet/scanner"
-PASSWORD_FILE="$HOME/phantom-vault-passwords.json.gpg"
-LOCAL_BACKUP="$HOME/Desktop/OneWalletDesktopPKTechnicalDebtPayment/.local-private/phantom-vault-passwords.json.gpg"
-if [[ ! -e "$PASSWORD_FILE" && -f "$LOCAL_BACKUP" ]]; then
-    install -m 600 "$LOCAL_BACKUP" "$PASSWORD_FILE"
-fi
 if [[ ! -f "$USER_DIR/wallet_gui.py" ]]; then
     mkdir -p "$(dirname "$USER_DIR")"
     cp -a "$SOURCE_DIR" "$USER_DIR"
 else
-    cp "$SOURCE_DIR/holder_access.py" "$SOURCE_DIR/premium_access.py" "$SOURCE_DIR/uninstall_onewallet.py" "$SOURCE_DIR/wallet_gui.py" "$SOURCE_DIR/scan_all_wallets.py" "$USER_DIR/"
+    cp "$SOURCE_DIR/cache_backup.py" "$SOURCE_DIR/holder_access.py" "$SOURCE_DIR/premium_access.py" "$SOURCE_DIR/uninstall_onewallet.py" "$SOURCE_DIR/mirror_public_cache.py" "$SOURCE_DIR/wallet_gui.py" "$SOURCE_DIR/scan_all_wallets.py" "$SOURCE_DIR/scan_balances.py" "$SOURCE_DIR/scan_tokens.py" "$USER_DIR/"
 fi
 if [[ -x "$USER_DIR/.venv-gui/bin/python" ]] && "$USER_DIR/.venv-gui/bin/python" -c "import PySide6, solders, cryptography, bip_utils, mnemonic, nacl" >/dev/null 2>&1; then
     exec "$USER_DIR/run_wallet_scanner.sh"
