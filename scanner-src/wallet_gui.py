@@ -18,7 +18,9 @@ from pathlib import Path
 try:
     from onewallet_version import VERSION as APP_VERSION
 except ImportError:
-    APP_VERSION = "development"
+    build_file = Path(__file__).resolve().parent.parent / "build-package.py"
+    match = re.search(r'^VERSION = "([^"]+)"$', build_file.read_text(), re.M) if build_file.is_file() else None
+    APP_VERSION = match.group(1) if match else "unknown"
 
 from PySide6.QtCore import QThread, Qt, Signal, QTimer, QEvent
 from functools import lru_cache
@@ -378,7 +380,7 @@ class Window(QWidget):
         header = QHBoxLayout()
         header.addWidget(title, 1)
         if not setup:
-            version_label = QLabel(f"v{APP_VERSION}" if APP_VERSION != "development" else "Development")
+            version_label = QLabel(f"v{APP_VERSION}")
             version_label.setStyleSheet("color: #ffffff; font-size: 12px;")
             header.addWidget(version_label)
             self.settings_button = QPushButton("⚙")
@@ -680,6 +682,9 @@ class Window(QWidget):
             self.page_stack.addWidget(self.settings_page)
         outer.addWidget(card)
         if not setup:
+            self.drag_surfaces = {self, card, self.main_page, self.page_stack, self.tabs,
+                                  overview_content, overview.viewport(), results, capital,
+                                  self.settings_content, self.settings_page.viewport()}
             self.resize_grip = QSizeGrip(self)
             self.resize_grip.setFixedSize(20, 20)
             self.resize_grip.raise_()
@@ -1396,6 +1401,16 @@ class Window(QWidget):
         self.result_summary.setText(f"{self.result_table.rowCount()} balances · ${total:,.2f} known value")
 
     def eventFilter(self, watched, event):
+        if watched in getattr(self, "drag_surfaces", ()):
+            if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                self._background_drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+                return True
+            if event.type() == QEvent.Type.MouseMove and event.buttons() & Qt.MouseButton.LeftButton and getattr(self, "_background_drag_offset", None) is not None:
+                self.move(event.globalPosition().toPoint() - self._background_drag_offset)
+                return True
+            if event.type() == QEvent.Type.MouseButtonRelease and getattr(self, "_background_drag_offset", None) is not None:
+                self._background_drag_offset = None
+                return True
         if event.type() == QEvent.Type.MouseButtonPress:
             for name in ("result_table", "capital_table"):
                 table = getattr(self, name, None)

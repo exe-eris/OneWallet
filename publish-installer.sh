@@ -45,7 +45,7 @@ PY
 version=$(sed -n 's/^VERSION = "\([^"]*\)"$/\1/p' build-package.py)
 ./rebuild-installer.sh
 git add -u -- scanner-src
-git add -- README.md build-package.py rebuild-installer.sh publish-installer.sh "CurrentOneWalletDesktopPKTechnicalDebtPayment-v${version}-amd64.deb" "CurrentOneWalletDesktopPKTechnicalDebtPayment-v${version}-arm64.deb"
+git add -- README.md build-package.py onewallet-scanner rebuild-installer.sh publish-installer.sh "CurrentOneWalletDesktopPKTechnicalDebtPayment-v${version}-amd64.deb" "CurrentOneWalletDesktopPKTechnicalDebtPayment-v${version}-arm64.deb"
 while IFS= read -r old_package; do
     case "$old_package" in
         "CurrentOneWalletDesktopPKTechnicalDebtPayment-v${version}-"*) ;;
