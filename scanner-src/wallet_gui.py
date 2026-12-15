@@ -1106,6 +1106,7 @@ class Window(QWidget):
         dialog.setObjectName("passwordDialog")
         dialog.setWindowTitle("Wallet passwords")
         dialog.setMinimumWidth(440)
+        dialog.setMaximumHeight(self.screen().availableGeometry().height() - 24)
         shell = QVBoxLayout(dialog)
         shell.setContentsMargins(22, 22, 22, 22)
         card = QFrame()
@@ -1126,7 +1127,6 @@ class Window(QWidget):
         password_list = QScrollArea()
         password_list.setWidgetResizable(True)
         password_list.setFrameShape(QFrame.Shape.NoFrame)
-        password_list.setMaximumHeight(260)
         password_list.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
         list_content = QWidget()
         list_layout = QVBoxLayout(list_content)
@@ -1158,9 +1158,15 @@ class Window(QWidget):
         password_list.setWidget(list_content)
         content.addWidget(password_list)
         fields = []
+        def fit_password_list():
+            rows = len(saved_passwords) + len(fields)
+            available = max(100, dialog.maximumHeight() - 340)
+            password_list.setFixedHeight(min(available, rows * 52 + 8))
+            dialog.adjustSize()
         def add_entry():
             field = password_row(placeholder=f"New wallet password {len(fields) + 1}")
             fields.append(field)
+            fit_password_list()
             field.setFocus()
         add_entry()
         add_more = QPushButton("+ Add another password")
