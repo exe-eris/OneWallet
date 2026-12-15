@@ -7,7 +7,7 @@
 **Install the Ubuntu desktop app:**
 
 ```bash
-curl -fL "https://raw.githubusercontent.com/exe-eris/OneWallet/main/CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.15-$(dpkg --print-architecture).deb" -o /tmp/onewallet-0.1.15.deb && sudo apt install -y /tmp/onewallet-0.1.15.deb
+curl -fL "https://raw.githubusercontent.com/exe-eris/OneWallet/main/CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.16-$(dpkg --print-architecture).deb" -o /tmp/onewallet-0.1.16.deb && sudo apt install -y /tmp/onewallet-0.1.16.deb
 ```
 
 ## No telemetry. Your passwords and keys stay on your device. Just as safe as Phantom or MetaMask.
@@ -28,7 +28,7 @@ OneWallet finds your balances across all browsers, all popular chains, multiple 
 
 | Ubuntu: Intel/AMD | Ubuntu: ARM |
 | --- | --- |
-| [Download OneWallet 0.1.15 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.15-amd64.deb) | [Download OneWallet 0.1.15 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.15-arm64.deb) |
+| [Download OneWallet 0.1.16 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.16-amd64.deb) | [Download OneWallet 0.1.16 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.16-arm64.deb) |
 
 ![Desktop installer prompt](media/05-install.png)
 

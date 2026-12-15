@@ -634,8 +634,12 @@ class Window(QWidget):
             self.tabs.currentChanged.connect(self.update_issue_view)
             self.tabs.currentChanged.connect(lambda _: QTimer.singleShot(0, self.resize_for_tab))
         if not setup:
-            self.settings_page = QWidget()
-            settings = QVBoxLayout(self.settings_page)
+            self.settings_page = QScrollArea()
+            self.settings_page.setWidgetResizable(True)
+            self.settings_page.setFrameShape(QFrame.Shape.NoFrame)
+            self.settings_page.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
+            self.settings_content = QWidget()
+            settings = QVBoxLayout(self.settings_content)
             settings.setContentsMargins(4, 22, 4, 0)
             settings.setSpacing(14)
             wallet_heading = QLabel("Wallet")
@@ -662,6 +666,7 @@ class Window(QWidget):
             uninstall_button.clicked.connect(self.uninstall_app)
             settings.addWidget(uninstall_button)
             settings.addStretch()
+            self.settings_page.setWidget(self.settings_content)
             self.page_stack.addWidget(self.settings_page)
         outer.addWidget(card)
         if not setup:
@@ -686,6 +691,14 @@ class Window(QWidget):
             return
         available = self.screen().availableGeometry()
         self.resize(self.width(), min(860, available.height()))
+        self.move(self.x(), max(available.top(), min(self.y(), available.bottom() - self.height() + 1)))
+
+    def fit_settings_window(self):
+        self.settings_content.layout().activate()
+        available = self.screen().availableGeometry()
+        chrome_height = self.height() - self.settings_page.viewport().height()
+        needed = chrome_height + self.settings_content.sizeHint().height() + 8
+        self.resize(self.width(), min(available.height(), max(self.minimumHeight(), needed)))
         self.move(self.x(), max(available.top(), min(self.y(), available.bottom() - self.height() + 1)))
 
     def resizeEvent(self, event):
@@ -738,6 +751,7 @@ class Window(QWidget):
         self.settings_button.setText("⚙" if showing_settings else "←")
         self.settings_button.setToolTip("Settings" if showing_settings else "Back to scanner")
         self.settings_button.setAccessibleName("Settings" if showing_settings else "Back to scanner")
+        QTimer.singleShot(0, self.resize_for_tab if showing_settings else self.fit_settings_window)
 
     def import_balance_cache(self):
         if self.worker and self.worker.isRunning():
