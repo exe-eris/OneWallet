@@ -866,6 +866,9 @@ class Window(QWidget):
             subprocess.Popen([str(ROOT / "run_wallet_scanner.sh")])
             self.close()
             return
+        if not self.setup and not self.password_retry_active and not (Path.home() / "phantom-vault-passwords.json.gpg").is_file():
+            self.retry_with_password(initial=True)
+            return
         self.button.setEnabled(False)
         if not self.setup:
             self.stop_button.setEnabled(True)
@@ -1077,7 +1080,7 @@ class Window(QWidget):
         self.issue_banner.setVisible(bool(self.issues) and not on_issues)
         self.button.setVisible(not on_issues)
 
-    def retry_with_password(self):
+    def retry_with_password(self, initial=False):
         if self.worker and self.worker.isRunning():
             return
         password_file = Path.home() / "phantom-vault-passwords.json.gpg"
@@ -1111,10 +1114,10 @@ class Window(QWidget):
         content.setContentsMargins(24, 24, 24, 24)
         content.setSpacing(14)
         count = len(self.issues)
-        title = QLabel(f"{count} wallet{'s' if count != 1 else ''} could not be unlocked")
+        title = QLabel("Add wallet passwords" if initial else f"{count} wallet{'s' if count != 1 else ''} could not be unlocked")
         title.setFont(QFont(self.font().family(), self.font().pointSize() + 4, QFont.Weight.DemiBold))
         content.addWidget(title)
-        hint = QLabel("Please enter your wallet passwords, then click Continue. Add as many as you need.")
+        hint = QLabel("Add the passwords for all browser wallets you want to check. Add as many as you need, then click Continue." if initial else "Please enter your wallet passwords, then click Continue. Add as many as you need.")
         hint.setObjectName("muted")
         content.addWidget(hint)
         saved_label = QLabel(f"{len(saved_passwords)} wallet password{'s' if len(saved_passwords) != 1 else ''} already saved in OneWallet")
