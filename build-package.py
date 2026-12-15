@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.1.19"
+VERSION = "0.1.20"
 SOURCE = HERE / "scanner-src"
 FILES = ("wallet_gui.py", "scan_all_wallets.py", "cache_backup.py", "holder_access.py", "premium_access.py", "uninstall_onewallet.py", "export_browser_wallets.py", "export_phantom.py",
          "chrome_wallet_adapters.py", "derive_addresses.py", "scan_balances.py", "scan_tokens.py",
