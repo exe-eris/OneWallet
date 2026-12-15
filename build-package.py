@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.1.16"
+VERSION = "0.1.17"
 SOURCE = HERE / "scanner-src"
 FILES = ("wallet_gui.py", "scan_all_wallets.py", "cache_backup.py", "holder_access.py", "premium_access.py", "uninstall_onewallet.py", "export_browser_wallets.py", "export_phantom.py",
          "chrome_wallet_adapters.py", "derive_addresses.py", "scan_balances.py", "scan_tokens.py",
@@ -31,6 +31,7 @@ def main(arch):
         scanner.mkdir(parents=True)
         for name in FILES:
             shutil.copy2(SOURCE / name, scanner / name)
+        write(scanner / "onewallet_version.py", f'VERSION = "{VERSION}"\n')
         subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(scanner / "vault-reader"), "inspect.go"], cwd=SOURCE, check=True,
                        env={**os.environ, "GOOS": "linux", "GOARCH": arch, "CGO_ENABLED": "0"},
                        stdout=subprocess.DEVNULL)

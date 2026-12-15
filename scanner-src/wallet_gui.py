@@ -15,6 +15,11 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+try:
+    from onewallet_version import VERSION as APP_VERSION
+except ImportError:
+    APP_VERSION = "development"
+
 from PySide6.QtCore import QThread, Qt, Signal, QTimer, QEvent
 from functools import lru_cache
 from PySide6.QtCore import QSize
@@ -373,6 +378,9 @@ class Window(QWidget):
         header = QHBoxLayout()
         header.addWidget(title, 1)
         if not setup:
+            version_label = QLabel(f"v{APP_VERSION}" if APP_VERSION != "development" else "Development")
+            version_label.setStyleSheet("color: #ffffff; font-size: 12px;")
+            header.addWidget(version_label)
             self.settings_button = QPushButton("⚙")
             self.settings_button.setObjectName("settings")
             self.settings_button.setToolTip("Settings")
@@ -562,6 +570,7 @@ class Window(QWidget):
             capital_layout = QVBoxLayout(capital)
             capital_layout.setContentsMargins(0, 12, 0, 0)
             total_card = QFrame()
+            self.capital_total_card = total_card
             total_card.setObjectName("capitalTotalCard")
             total_row = QHBoxLayout(total_card)
             total_row.setContentsMargins(18, 12, 18, 12)
@@ -571,6 +580,7 @@ class Window(QWidget):
             self.capital_total.setObjectName("capitalTotalValue")
             total_row.addWidget(self.capital_total)
             capital_layout.addWidget(total_card)
+            total_card.hide()
             self.capital_summary = QLabel("Complete a scan to see valued balances")
             self.capital_summary.setObjectName("muted")
             capital_layout.addWidget(self.capital_summary)
@@ -1380,6 +1390,7 @@ class Window(QWidget):
         total = total_value
         self.capital_count.setText(f"{self.result_table.rowCount()} balances found")
         self.capital_total.setText(f"＋ ${total:,.2f}")
+        self.capital_total_card.setVisible(total >= Decimal("0.005"))
         self.capital_summary.setText(f"USD prices from {date}" if date else "USD prices unavailable")
         self.result_summary.show()
         self.result_summary.setText(f"{self.result_table.rowCount()} balances · ${total:,.2f} known value")
