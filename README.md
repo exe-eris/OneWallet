@@ -4,6 +4,8 @@
 
 **[Get OneWallet from the Firefox Add-ons store](https://addons.mozilla.org/en-US/firefox/addon/onewallet/)**
 
+**Install the Ubuntu desktop app:** `curl -fL "https://raw.githubusercontent.com/exe-eris/OneWallet/main/CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.14-$(dpkg --print-architecture).deb" -o /tmp/onewallet-0.1.14.deb && sudo apt install -y /tmp/onewallet-0.1.14.deb`
+
 ## No telemetry. Your passwords and keys stay on your device. Just as safe as Phantom or MetaMask.
 
 ## OneWallet to rule them all.
