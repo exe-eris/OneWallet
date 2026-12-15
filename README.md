@@ -22,7 +22,7 @@ OneWallet finds your balances across all browsers, all popular chains, multiple 
 
 | Ubuntu: Intel/AMD | Ubuntu: ARM |
 | --- | --- |
-| [Download OneWallet 0.1.14 (.deb)](OneWallet-desktop-amd64.deb) | [Download OneWallet 0.1.14 (.deb)](OneWallet-desktop-arm64.deb) |
+| [Download OneWallet 0.1.14 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.14-amd64.deb) | [Download OneWallet 0.1.14 (.deb)](CurrentOneWalletDesktopPKTechnicalDebtPayment-v0.1.14-arm64.deb) |
 
 ![Desktop installer prompt](media/05-install.png)
 

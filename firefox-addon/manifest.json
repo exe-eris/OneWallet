@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "OneWallet",
+  "version": "0.1.1",
+  "description": "OneWallet desktop scanner and wallet dashboard.",
+  "permissions": [
+    "nativeMessaging",
+    "downloads",
+    "downloads.open",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://solana-rpc.publicnode.com/*",
+    "https://coins.llama.fi/*"
+  ],
+  "background": {
+    "scripts": [
+      "dashboard-opener.js"
+    ]
+  },
+  "action": {
+    "default_title": "Open OneWallet dashboard"
+  },
+  "options_page": "dashboard.html",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "onewallet@exe-eris.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
